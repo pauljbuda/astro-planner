@@ -2,177 +2,246 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Astro Planner">
+<meta name="theme-color" content="#0f2633">
+<link rel="apple-touch-icon" href="icon.png">
 <title>Astro Planner</title>
-<meta name="claude:search" content="Astro Planner, a night-sky shoot planner for astrophotography with a smart telescope. The home screen has Plan by Target and Plan by Date buttons and a list of upcoming showpiece targets, each marked for moon phase, light pollution filter, Alt/Az or EQ mount mode, and whether it fits one frame or needs a mosaic. You pick a night to see which deep-sky targets clear your own horizon for long enough, or search a target to find the best upcoming nights, taking moonlight, darkness and cloud forecasts into account. It looks like a dark observatory app with a polar sky dome, a horizon silhouette and a year-long visibility strip.">
+<meta name="claude:search" content="Astro Planner, a phone app for planning astrophotography with a smart telescope. A home screen offers Plan by Target and Plan by Date and a shuffled list of 'unicorn' stretch targets by category, marked for moon phase, light pollution filter, Alt/Az or EQ mount mode and framing. It shows when targets clear your own horizon, with moonlight and cloud forecasts, on a polar sky dome with a horizon silhouette, a night slider and a year-long visibility strip, laid out like a native iPhone app with a bottom tab bar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm field instrument, used at night in a cold backyard
-   IDEA: an observatory's planisphere and observing log
-   PICTURE: polar sky dome with the yard's real horizon silhouette and the target's track across the night
-   COLOUR and TYPE: deep night ground, H-alpha red for "shoot now", OIII teal for "visible but compromised"; Barlow + Barlow Condensed figures
-   LAYOUT: one column up to 980px: dome on top, tabs, then the tool */
-:root{color-scheme:dark;--bg:#070a12;--panel:#0f1420;--line:#212a3b;--ink:#e6e9f0;--dim:#8d97ab;--ha:#ff5d73;--o3:#4fd1c5;--moon:#eae6d6;--ground:#151b14}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-html.red{filter:grayscale(1) sepia(1) saturate(7) hue-rotate(-45deg) brightness(.65)}
-h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600}
-.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
-button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
-button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--o3);outline-offset:2px}
-.muted{color:var(--dim)}small,.sm{font-size:14px}
+/* VOICE: a friendly, lightly playful iPhone tool for planning at home
+   IDEA: an observatory planisphere folded into a phone app
+   PICTURE: the polar sky dome with the yard's horizon silhouette and the target's track
+   COLOUR and TYPE: Paul's palette: navy ground, coral = shoot, mint = ok/moonlit, butter yellow = moon & selection, blue = info; Fredoka heads, Barlow body
+   LAYOUT: fixed header + bottom tab bar; each view fits one screen, only lists scroll inside */
+:root{color-scheme:dark;--bg:#0a1923;--panel:#143140;--panel2:#1b3f51;--line:#24495b;--ink:#f6f2e8;--dim:#a2bccb;--ha:#dd5471;--o3:#62d3a3;--moon:#f8d377;--blue:#3f88ae;--navy:#193a4a;--ground:#06121a;--off:#567a8c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,-apple-system,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 10px}
+button{cursor:pointer;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--o3);outline-offset:2px}
+.muted{color:var(--dim)}.sm{font-size:14px}.num{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:600}
+h1,h2,h3{font-family:Fredoka,"Barlow Condensed",system-ui,sans-serif;font-weight:600;letter-spacing:.2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{padding:22px 0 10px}
-.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0}
-#summary{margin:6px 0 0;color:var(--dim)}
+.app{height:100dvh;max-width:480px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative}
+.top{padding:calc(env(safe-area-inset-top) + 6px) 16px 9px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#173747,#0f2633)}
+h1 .dot{color:var(--moon)}
+.tl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:26px;line-height:1.05;margin:0}
+#spotSel{min-height:36px;padding:4px 10px;font-size:15px;border-radius:18px;background:var(--panel2)}
+#summary{margin-top:4px;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #summary b{color:var(--ink);font-weight:500}
-.spot{display:flex;gap:8px;align-items:center}
+main{min-height:0;position:relative}
+.view{height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 16px 0;min-height:0}
+.view[hidden]{display:none}
+.scroll-y{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:14px}
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#0e2430;padding:4px 6px calc(env(safe-area-inset-bottom) + 2px)}
+.tabbar a{display:grid;justify-items:center;gap:1px;padding:5px 0 3px;color:var(--dim);text-decoration:none;font-size:11px;min-height:48px}
+.tabbar svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabbar a.on{color:var(--moon)}.tabbar a.on svg{stroke-width:2}
 </style>
-<header class="wrap">
-  <div class="hrow">
-    <div><h1>Astro Planner</h1><p id="summary">Working out tonight's sky…</p></div>
-    <div class="spot"><select id="spotSel" aria-label="Sky spot"></select><button id="redBtn" title="Red night-vision mode">Red</button></div>
-  </div>
+<div class="app">
+<header class="top">
+  <div class="tl"><h1>Astro Planner<span class="dot">.</span></h1><select id="spotSel" aria-label="Sky spot"></select></div>
+  <div id="summary">Working out tonight's sky…</div>
 </header>
+<main>
 
 <style>
-.domeBox{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;justify-items:center;padding:6px 0 4px}
-#domeTitle{font-size:20px;margin:0;text-align:center}
-#dome{width:min(100%,440px);aspect-ratio:1;display:block}
-#dome .sky{fill:#0c1322;stroke:var(--line)}#dome .ground{fill:var(--ground);stroke:#3a4a35;stroke-width:1.5}
-#dome text{fill:var(--dim);font:13px Barlow,sans-serif}#dome .card{fill:var(--ink);font-weight:600}
-.slide{width:min(100%,440px);display:grid;gap:4px}
-.slide input{width:100%;padding:0;min-height:32px;accent-color:var(--ha);background:none;border:0}
-#readout{font-size:15px;text-align:center;min-height:2.6em}
-.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--dim)}
-.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
-</style>
-<style>
-.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:6px}
-.bigbtn{display:grid;gap:4px;padding:20px 18px;border-radius:14px;text-decoration:none;color:var(--ink);background:linear-gradient(160deg,#1a2132,#0f1420);border:1px solid var(--line);min-height:96px}
-.bigbtn b{font:600 26px/1.1 "Barlow Condensed",sans-serif}.bigbtn span{color:var(--dim);font-size:15px}
-.bigbtn:first-child{border-color:#5a2a35}.bigbtn:last-child{border-color:#1f4a47}
-.bigbtn:focus-visible{outline:2px solid var(--o3);outline-offset:2px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.tips{margin:12px 0 0;padding-left:20px}.tips li{margin:4px 0}
-h2.sec{font-size:26px;margin:28px 0 2px}
-</style>
-<section class="wrap tab" id="tab-home">
-  <div class="big">
-    <a class="bigbtn" href="#target"><b>Plan by Target</b><span>Pick an object to see its best nights and times, plus tips for shooting it</span></a>
-    <a class="bigbtn" href="#date"><b>Plan by Date</b><span>Pick a night (and a time if you like) to see what's up, for how long, and in what conditions</span></a>
-  </div>
-  <h2 class="sec">Coming up</h2>
-  <p class="muted sm" style="margin:0">Showpiece targets that clear your horizon, with the next night that suits each one.</p>
-  <ul class="list" id="recs"><li class="muted">Working through the next 90 nights…</li></ul>
-</section>
-
-<section class="wrap domeBox" id="domeSec" aria-label="Sky dome">
-  <h2 id="domeTitle">Your horizon</h2>
-  <svg id="dome" role="img" aria-label="Polar sky map: zenith in the centre, north at top, east at right"></svg>
-  <div class="slide" id="slideBox" hidden>
-    <input type="range" id="tS" min="0" max="144" step="1" aria-label="Time of night">
-    <div id="readout"></div>
-  </div>
-  <div class="legend"><span><i style="background:var(--ha)"></i>Good to shoot</span><span><i style="background:var(--o3)"></i>Clear, but moonlit</span><span><i style="background:#56607a"></i>Behind horizon or daylight</span><span><i style="background:var(--ground);border:1px solid #3a4a35"></i>Your horizon</span></div>
-</section>
-
-<style>
-nav{display:flex;gap:6px;margin:14px auto 0;border-bottom:1px solid var(--line);padding-bottom:0}
-nav a{flex:1;text-align:center;padding:12px 6px;color:var(--dim);text-decoration:none;border-bottom:3px solid transparent;font-weight:500;min-height:44px}
-nav a.on{color:var(--ink);border-color:var(--ha)}
-.tab{padding:18px 0 40px}.tab[hidden]{display:none}
-.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
-.form label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
-.list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
-.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.item.sel{border-color:var(--ha)}
-.item .nm{font-weight:600}.item .win{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:18px;white-space:nowrap;text-align:right}
-.item .sub{grid-column:1/-1;color:var(--dim);font-size:14px}
-.bar{grid-column:1/-1;height:5px;background:#1e2636;border-radius:3px;overflow:hidden;display:flex}
-.bar span{display:block;height:100%}
-.chip{display:inline-block;padding:1px 8px;border-radius:20px;font-size:13px;border:1px solid var(--line);white-space:nowrap}
-.chip.ok{border-color:var(--o3);color:var(--o3)}.chip.bad{border-color:var(--ha);color:var(--ha)}
-#wxA{display:flex;gap:3px;margin-top:14px;overflow-x:auto}
-.wx{flex:1 0 34px;text-align:center;font-size:12px;color:var(--dim)}
-.wx div{height:26px;border-radius:4px;margin-bottom:3px}
-.note{background:var(--panel);border-left:3px solid var(--o3);padding:10px 14px;border-radius:0 10px 10px 0;margin-top:14px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bigbtn{position:relative;overflow:hidden;display:grid;align-content:start;gap:3px;padding:12px 12px 13px;border-radius:18px;text-decoration:none;min-height:88px;border:0}
+.bigbtn::after{content:"";position:absolute;right:-14px;bottom:-14px;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.16)}
+.bigbtn b{font:600 20px/1.05 Fredoka,"Barlow Condensed",sans-serif}.bigbtn span{font-size:13px;line-height:1.25;opacity:.85}
+.bigbtn.t{background:var(--ha);color:#fff}.bigbtn.d{background:var(--o3);color:#0f2a36}
+.secHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:2px}
+.secHead h2{font-size:21px;margin:0}
+#shuffle{min-height:34px;padding:2px 12px;border-radius:17px;font-size:14px;background:var(--panel2);border-color:transparent;color:var(--moon)}
+.item.uni{border-left:5px solid var(--c);padding-left:11px}
+.uni .cat{font-size:13px;font-weight:600;color:var(--c)}
+.uni .nm2{grid-column:1/-1;font:600 20px/1.1 Fredoka,Barlow,sans-serif}
+.uni .ch{color:var(--ink);opacity:.8}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:9px 12px}
+.item.sel{border-color:var(--moon);box-shadow:0 0 0 1px var(--moon)}
+.when-t{color:var(--moon)}
+.item .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .win{font:500 17px/1.3 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap;text-align:right}
+.item .sub{grid-column:1/-1;color:var(--dim);font-size:13.5px;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12.5px;line-height:1.5;white-space:nowrap;color:#cfe3ee;background:rgba(63,136,174,.28)}
+.chip.ok{color:var(--o3);background:rgba(98,211,163,.14)}.chip.bad{color:#ff8aa0;background:rgba(221,84,113,.18)}
+.note{background:var(--panel);border-left:4px solid var(--o3);padding:10px 12px;border-radius:4px 14px 14px 4px;font-size:15px}
 .note.bad{border-color:var(--ha)}
-.fig{position:relative;height:150px;margin-top:14px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.fig text{fill:var(--dim);font:12px Barlow,sans-serif}
-details{margin-top:16px}summary{cursor:pointer;color:var(--dim);min-height:32px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px}
 </style>
-<nav class="wrap" aria-label="Views">
-  <a href="#home" data-t="home">Home</a>
-  <a href="#target" data-t="target">By target</a>
-  <a href="#date" data-t="date">By date</a>
-  <a href="#sky" data-t="sky">My sky</a>
-</nav>
+<section class="view" id="tab-home">
+  <div class="big">
+    <a class="bigbtn t" href="#target"><b>Plan by Target</b><span>Best nights and how to shoot it</span></a>
+    <a class="bigbtn d" href="#date"><b>Plan by Date</b><span>What's up on a night you pick</span></a>
+  </div>
+  <div class="secHead"><h2>Unicorns <span class="muted sm" style="font-family:Barlow,system-ui,sans-serif;font-weight:400">worth chasing</span></h2><button id="shuffle" type="button" aria-label="Shuffle unicorns">Shuffle</button></div>
+  <ul class="list scroll-y" id="unis"></ul>
+</section>
 
-<section class="wrap tab" id="tab-date" hidden>
+<style>
+.searchRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#tgtBody{display:contents}#tgtBody[hidden]{display:none}
+.searchRow input{-webkit-appearance:none;appearance:none}
+.tgtTop{display:grid;grid-template-columns:184px minmax(0,1fr);gap:12px;align-items:start}
+#tgtFacts h3{font-size:22px;line-height:1.05;margin:0 0 2px}
+#tgtFacts .k{font-size:13.5px;color:var(--dim);line-height:1.35}
+#tgtFacts .when{font:600 19px/1.2 "Barlow Condensed",sans-serif;margin-top:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px}
+.seg button{border:0;background:none;min-height:36px;border-radius:8px;font-size:15px;color:var(--dim)}
+.seg button.on{background:var(--blue);color:#fff;border-radius:11px}
+.tips{margin:8px 0 0;padding-left:18px;font-size:15px}.tips li{margin:5px 0}
+.fig{position:relative;height:150px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{fill:var(--dim);font:11px Barlow,sans-serif}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.picks button{min-height:36px;padding:4px 12px;font-size:14px;border-radius:18px;background:var(--panel2);border-color:transparent}
+.picks button:nth-child(4n+1){box-shadow:inset 3px 0 0 var(--ha)}.picks button:nth-child(4n+2){box-shadow:inset 3px 0 0 var(--moon)}.picks button:nth-child(4n+3){box-shadow:inset 3px 0 0 var(--o3)}.picks button:nth-child(4n){box-shadow:inset 3px 0 0 var(--blue)}
+details{margin-top:14px}summary{cursor:pointer;color:var(--dim);min-height:36px;padding-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px}
+.row label,.form label{display:grid;gap:3px;font-size:13px;color:var(--dim)}
+</style>
+<section class="view" id="tab-target" hidden>
+  <form id="formB" class="searchRow"><input id="qB" type="search" list="names" placeholder="Target: Heart Nebula, M31…" autocomplete="off" enterkeyhint="search" aria-label="Target"><button type="submit" style="background:var(--ha);border:0;color:#fff;font-weight:600">Plan</button></form>
+  <datalist id="names"></datalist>
+  <div class="scroll-y" id="tgtEmpty">
+    <div id="tgtMsg"></div>
+    <p class="muted sm" style="margin:4px 0 0">Or pick a showpiece that clears your horizon:</p>
+    <div class="picks" id="picks"></div>
+    <details><summary>Not in the list? Enter coordinates</summary>
+      <div class="row">
+        <label>RA (hours)<input id="raC" inputmode="decimal" placeholder="5.59" size="6"></label>
+        <label>Dec (°)<input id="decC" inputmode="decimal" placeholder="-5.39" size="6"></label>
+        <label>Kind<select id="tyC"><option value="G">Galaxy / faint</option><option value="EN">Emission nebula</option><option value="OC">Star cluster</option></select></label>
+        <button id="goC" type="button">Use these</button>
+      </div>
+    </details>
+  </div>
+  <div id="tgtBody" hidden>
+    <div class="tgtTop"><div class="domeSlot" id="slotT"></div><div id="tgtFacts"></div></div>
+    <div class="seg" role="tablist"><button type="button" data-p="nights" class="on">Nights</button><button type="button" data-p="how">How to shoot</button><button type="button" data-p="year">Year</button></div>
+    <div class="scroll-y">
+      <div data-panel="nights"><ul class="list" id="listB"></ul></div>
+      <div data-panel="how" hidden id="howB"></div>
+      <div data-panel="year" hidden><div class="fig"><svg id="year" aria-label="Minutes of good shooting per night over the next year"></svg></div><p class="muted sm" id="seasonB"></p><p class="muted sm">Red: moon-friendly minutes. Teal: clear but moonlit. Tap a night to show it on the dome.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.form{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+.form input,.form select{width:100%;padding:8px 6px}
+.form .w2{grid-column:span 1}
+#wxA{display:flex;gap:2px;overflow-x:auto;min-height:0}
+.wx{flex:1 0 24px;text-align:center;font-size:11px;color:var(--dim)}
+.wx div{height:18px;border-radius:3px;margin-bottom:2px}
+#countA{margin:0;font-size:13.5px;color:var(--dim)}
+</style>
+<section class="view" id="tab-date" hidden>
   <div class="form">
     <label>Night of<input type="date" id="dA"></label>
     <label>From<input type="time" id="fromA"></label>
     <label>To<input type="time" id="toA"></label>
     <label>At least<select id="minA"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1.5 h</option><option value="120" selected>2 h</option><option value="180">3 h</option><option value="240">4 h</option></select></label>
-    <label>Show<select id="fA"><option value="all">All targets</option><option value="gal">Galaxies</option><option value="neb">Nebulae</option><option value="clu">Clusters</option></select></label>
+    <label style="grid-column:span 2">Show<select id="fA"><option value="all">All targets</option><option value="gal">Galaxies</option><option value="neb">Nebulae</option><option value="clu">Clusters</option></select></label>
   </div>
   <div id="wxA"></div>
-  <p id="countA" class="muted sm"></p>
-  <ul class="list" id="listA"></ul>
+  <p id="countA"></p>
+  <ul class="list scroll-y" id="listA"></ul>
 </section>
 
-<section class="wrap tab" id="tab-target" hidden>
-  <form id="formB" class="row">
-    <label style="flex:1 1 240px;display:grid;gap:4px;font-size:14px;color:var(--dim)">Target<input id="qB" list="names" placeholder="e.g. Heart Nebula, M31, NGC 7000" autocomplete="off"></label>
-    <button type="submit">Find nights</button>
-  </form>
-  <datalist id="names"></datalist>
-  <div id="verdict"></div>
-  <div class="fig" id="yearFig" hidden><svg id="year" aria-label="Minutes of good shooting per night over the next year"></svg></div>
-  <ul class="list" id="listB"></ul>
-  <details><summary>Not in the list? Enter coordinates</summary>
-    <div class="row">
-      <label style="display:grid;gap:4px;font-size:14px;color:var(--dim)">RA (hours)<input id="raC" inputmode="decimal" placeholder="5.59" size="7"></label>
-      <label style="display:grid;gap:4px;font-size:14px;color:var(--dim)">Dec (°)<input id="decC" inputmode="decimal" placeholder="-5.39" size="7"></label>
-      <label style="display:grid;gap:4px;font-size:14px;color:var(--dim)">Kind<select id="tyC"><option value="G">Galaxy / faint broadband</option><option value="EN">Emission nebula</option><option value="OC">Star cluster</option></select></label>
-      <button id="goC" type="button">Use these</button>
+<style>
+#slotK{display:flex;justify-content:center}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form2 input,.form2 select{width:100%}
+.form2 label{display:grid;gap:3px;font-size:13px;color:var(--dim)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+h2.sec{font-size:20px;margin:18px 0 4px}
+</style>
+<section class="view" id="tab-sky" hidden>
+  <div class="scroll-y">
+    <div class="domeSlot" id="slotK"></div>
+    <div id="skyStats"></div>
+    <h2 class="sec">Sky spots</h2>
+    <p class="muted sm" style="margin:0">Import a CSV from the horizon app to replace the selected spot with a better scan, or to add a new spot such as a front yard.</p>
+    <div class="form2" style="margin-top:8px">
+      <label>New spot name<input id="spotName" placeholder="Front yard"></label>
+      <label>CSV file<input type="file" id="csvIn" accept=".csv,text/csv"></label>
     </div>
-  </details>
+    <div class="btns"><button id="addSpot" type="button">Add as new spot</button><button id="replSpot" type="button">Replace selected</button><button id="delSpot" type="button">Remove selected</button></div>
+    <p id="spotMsg" class="sm" role="status"></p>
+    <h2 class="sec">Settings</h2>
+    <div class="form2">
+      <label>Latitude<input id="lat" inputmode="decimal"></label>
+      <label>Longitude<input id="lon" inputmode="decimal"></label>
+      <label>Clearance above horizon<select id="margin"><option value="0">0°</option><option value="2">2°</option><option value="3">3°</option><option value="5">5°</option><option value="8">8°</option></select></label>
+      <label>Darkness needed<select id="dark"><option value="-18">Astronomical (−18°)</option><option value="-15">Mostly dark (−15°)</option><option value="-12">Nautical (−12°)</option></select></label>
+      <label style="grid-column:span 2">Light pollution filter<select id="nb"><option value="1">S30 Pro dual-band (Hα/OIII)</option><option value="0">None</option></select></label>
+    </div>
+    <p class="muted sm">Moon rules: galaxies and reflection nebulae want the moon down or under 15%. Emission nebulae put up with a thin moon, or a brighter one far away, and with the LP filter they're fine up to a near-full moon. Clusters put up with most moonlight. Mount advice for the S30 Pro: Alt/Az is fine for bright targets and short sessions with 10 s subs; EQ mode (on a wedge, polar aligned) is recommended when a target passes near the zenith, or when a faint target needs hours of integration. Weather comes from Open-Meteo.</p>
+  </div>
 </section>
+</main>
 
-<section class="wrap tab" id="tab-sky" hidden>
-  <div id="skyStats"></div>
-  <h2 style="font-size:24px;margin:22px 0 6px">Sky spots</h2>
-  <p class="muted sm" style="margin:0">Import a CSV from the horizon app (azimuth_deg, horizon_altitude_deg). You can replace the selected spot with a better scan, or add a new spot such as a front yard.</p>
-  <div class="row">
-    <label style="display:grid;gap:4px;font-size:14px;color:var(--dim)">New spot name<input id="spotName" placeholder="Front yard"></label>
-    <label style="display:grid;gap:4px;font-size:14px;color:var(--dim)">CSV file<input type="file" id="csvIn" accept=".csv,text/csv"></label>
-  </div>
-  <div class="row">
-    <button id="addSpot" type="button">Add as new spot</button>
-    <button id="replSpot" type="button">Replace selected spot</button>
-    <button id="delSpot" type="button">Remove selected spot</button>
-  </div>
-  <p id="spotMsg" class="sm" role="status"></p>
-  <h2 style="font-size:24px;margin:22px 0 6px">Settings</h2>
-  <div class="form">
-    <label>Latitude<input id="lat" inputmode="decimal"></label>
-    <label>Longitude<input id="lon" inputmode="decimal"></label>
-    <label>Clearance above horizon<select id="margin"><option value="0">0°</option><option value="2">2°</option><option value="3">3°</option><option value="5">5°</option><option value="8">8°</option></select></label>
-    <label>Darkness needed<select id="dark"><option value="-18">Astronomical (sun −18°)</option><option value="-15">Mostly dark (−15°)</option><option value="-12">Nautical (−12°)</option></select></label>
-    <label>Light pollution filter<select id="nb"><option value="1">I have one (dual-band / LP)</option><option value="0">None</option></select></label>
-  </div>
-  <p class="muted sm">Moon rules: galaxies and reflection nebulae want the moon down or under 15%. Emission nebulae put up with a thin moon, or a brighter one far away, and with an LP filter they're fine up to a near-full moon. Clusters put up with most moonlight. Mount advice for the Seestar S30 Pro: Alt/Az mode is fine for bright targets and short sessions with 10 s subs. EQ mode (on a wedge, polar aligned) is recommended when a target passes near the zenith, where Alt/Az mounts track poorly and field rotation is fastest, or when a faint target needs hours of integration. Weather comes from Open-Meteo and loads when this page is opened from your own site.</p>
-</section>
+<nav class="tabbar" aria-label="Views">
+  <a href="#home" data-t="home"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>Home</a>
+  <a href="#target" data-t="target"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>By target</a>
+  <a href="#date" data-t="date"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>By date</a>
+  <a href="#sky" data-t="sky"><svg viewBox="0 0 24 24"><path d="M2.5 19h19"/><path d="M3 19l4.5-6 3 3.5 4-6.5L21 19"/><circle cx="17" cy="5.5" r="1.6"/></svg>My sky</a>
+</nav>
+</div>
 
+<style>
+#domeBox{display:grid;gap:4px;justify-items:center;width:100%}
+#dome{width:100%;aspect-ratio:1;display:block}
+#dome .sky{fill:#11304a;stroke:var(--blue);stroke-width:1.5}#dome .ground{fill:var(--ground);stroke:var(--blue);stroke-width:1.5}
+#dome text{fill:var(--dim);font:12px Barlow,sans-serif}#dome .card{fill:var(--ink);font-weight:600}
+#slotK #domeBox{width:min(100%,300px)}
+.slide{width:100%;display:grid;gap:2px}
+.slide input{width:100%;padding:0;min-height:30px;accent-color:var(--moon);background:none;border:0}
+#readout{font-size:13px;text-align:center;line-height:1.3;color:var(--dim)}#readout b{color:var(--ink)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
+#slotT .legend,#slotK .legend,#slotK .slide{display:none}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(5,16,22,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheetCard{width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:#0f2633;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:6px 16px calc(env(safe-area-inset-bottom) + 12px);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:38px;height:5px;border-radius:3px;background:#3f6578;margin:2px auto 6px}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheetHead h3{margin:0;font-size:22px;line-height:1.1}
+.sheetHead button{border:0;background:none;color:var(--moon);font-weight:600;min-height:40px;padding:0 4px}
+#slotS #domeBox{width:min(100%,330px);margin:0 auto}
+#shBody{font-size:15px;margin-top:6px}
+#shOpen{width:100%;margin-top:10px;background:var(--ha);border:0;color:#fff;font-weight:600;border-radius:14px}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetCard" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="grab"></div>
+    <div class="sheetHead"><h3 id="shTitle"></h3><button id="shClose" type="button">Done</button></div>
+    <div class="domeSlot" id="slotS"></div>
+    <div id="shBody"></div>
+    <button id="shOpen" type="button">Plan by Target</button>
+  </div>
+</div>
+<div id="domeHome" hidden>
+  <div id="domeBox">
+    <svg id="dome" role="img" aria-label="Polar sky map: zenith in the centre, north at top, east at right"></svg>
+    <div class="slide" id="slideBox" hidden><input type="range" id="tS" min="0" max="144" step="1" aria-label="Time of night"><div id="readout"></div></div>
+    <div class="legend"><span><i style="background:var(--ha)"></i>Good to shoot</span><span><i style="background:var(--o3)"></i>Moonlit</span><span><i style="background:var(--off)"></i>Blocked or daylight</span></div>
+  </div>
+</div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -358,29 +427,35 @@ function integ(o){const m=o.mag==null?9:o.mag;
   if(o.type==='OC'||o.type==='GC')return[0.5,'30–60 min'];
   if(m<=5)return[1,'1–2 h'];if(m<=8&&o.type!=='SNR')return[2,'2–3 h'];return[3,'3 h or more, ideally over several nights']}
 function moonNeed(o){const k=SENS[o.type]||'md';
-  if(k==='lo')return['Full moon OK','ok'];if(k==='hi')return['Wait for new moon','bad'];
-  return +S.nb?['Full moon OK with LP filter','ok']:['Avoid bright moon','']}
-const filterAdv=o=>isEm(o)?['LP filter: yes','ok']:['LP filter: no',''];
+  if(k==='lo')return{t:'Full moon OK',s:'Any moon',c:'ok'};if(k==='hi')return{t:'Wait for new moon',s:'New moon',c:'bad'};
+  return +S.nb?{t:'Full moon OK with LP filter',s:'Any moon + LP',c:'ok'}:{t:'Avoid bright moon',s:'Dim moon',c:''}}
+const filterAdv=o=>isEm(o)?{t:'LP filter: yes',s:'LP on',c:'ok'}:{t:'LP filter: no',s:'LP off',c:''};
 function mountAdv(o,ev,r){let pk=0;if(ev&&r&&r[0]>=0)ev.slice(r[0],r[0]+r[1]).forEach(e=>{if(e.alt>pk)pk=e.alt});
-  if(pk>=75)return['EQ mode','bad',`passes ${Math.round(pk)}° up, near the zenith, where Alt/Az tracking and field rotation struggle`];
-  if(integ(o)[0]>=3)return['EQ mode','bad','is faint and needs hours of integration, so field rotation adds up'];
-  if(integ(o)[0]>=2)return['Alt/Az OK, EQ better','','works in Alt/Az with short subs, though EQ helps for long sessions'];
-  return['Alt/Az OK','ok','is bright enough for short subs, so field rotation is not a problem']}
+  if(pk>=75)return{t:'EQ mode',s:'EQ',c:'bad',why:`passes ${Math.round(pk)}° up, near the zenith, where Alt/Az tracking and field rotation struggle`};
+  if(integ(o)[0]>=3)return{t:'EQ mode',s:'EQ',c:'bad',why:'is faint and needs hours of integration, so field rotation adds up'};
+  if(integ(o)[0]>=2)return{t:'Alt/Az OK, EQ better',s:'Alt/Az · EQ+',c:'',why:'works in Alt/Az with short subs, though EQ helps for long sessions'};
+  return{t:'Alt/Az OK',s:'Alt/Az',c:'ok',why:'is bright enough for short subs, so field rotation is not a problem'}}
 const FOV=[134,239];// S30 Pro telephoto, arcmin (portrait frame)
-function frameAdv(o){const z=o.size||0;if(!z)return null;if(z<=FOV[0]*0.85)return z<6?['Small in frame','','it is only '+z+'′ across, so crop in afterwards']:['Fits one frame','ok','it fits comfortably in the S30 Pro\'s roughly 2.2° × 4° view'];if(z<=FOV[1]*0.9)return['Fits lengthwise','','it fills the long side of the roughly 2.2° × 4° view, so it fits if the target lines up that way, otherwise use a 2-panel mosaic'];return['Mosaic','bad',`at ${(z/60).toFixed(1)}° it is bigger than the roughly 2.2° × 4° view, so use mosaic mode`]}
-function chips(o,ev,r){const a=[moonNeed(o),filterAdv(o),mountAdv(o,ev,r),frameAdv(o)].filter(Boolean);return `<span class="chips">${a.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join('')}</span>`}
-const TIPS={G:'Galaxies give off light across all colours, so leave the LP filter off (it throws away most of the signal) and shoot on moonless nights. Start when it is highest, where the air is thinnest.',
+function frameAdv(o){const z=o.size||0;if(!z)return null;
+  if(z<=FOV[0]*0.85)return z<6?{t:'Small in frame',s:'Small',c:'',why:`it is only ${z}′ across, so crop in afterwards`}:{t:'Fits one frame',s:'1 frame',c:'ok',why:'it fits comfortably in the S30 Pro\'s roughly 2.2° × 4° view'};
+  if(z<=FOV[1]*0.9)return{t:'Fits lengthwise',s:'Lengthwise',c:'',why:'it fills the long side of the roughly 2.2° × 4° view, so it fits if the target lines up that way, otherwise use a 2-panel mosaic'};
+  return{t:'Mosaic',s:'Mosaic',c:'bad',why:`at ${(z/60).toFixed(1)}° it is bigger than the roughly 2.2° × 4° view, so use mosaic mode`}}
+function chips(o,ev,r,long){const a=[moonNeed(o),filterAdv(o),mountAdv(o,ev,r),frameAdv(o)].filter(Boolean);return `<span class="chips">${a.map(x=>`<span class="chip ${x.c}">${long?x.t:x.s}</span>`).join('')}</span>`}
+const TIPS={G:'Galaxies give off light across all colours, so leave the LP filter off and shoot on moonless nights. Start when it is highest, where the air is thinnest.',
   EN:'Use the LP / dual-band filter: it passes the nebula\'s hydrogen-alpha and oxygen light and blocks streetlights and moonlight. That makes even moonlit nights usable if the moon is well away from the target.',
   RN:'Reflection nebulae are dust lit by nearby stars, so their light is broadband. Shoot without the LP filter, under a dark, moonless sky.',
-  PN:'Planetary nebulae are small and bright. The LP filter brings out their colour, moonlight is tolerable, and you will want to crop in or use your longest focal length.',
+  PN:'Planetary nebulae are small and bright. The LP filter brings out their colour, moonlight is tolerable, and you will want to crop in afterwards.',
   SNR:'Supernova remnants are faint filaments. The LP filter is essential, and they reward adding data from several nights.',
   OC:'Open clusters are bright and quick. Shoot without a filter to keep the natural star colours; moonlight barely matters.',
   GC:'Globular clusters have a bright core: keep subs short so the centre does not blow out. No filter needed, and the moon is fine.',
-  MW:'A wide lens and a dark, moonless night; the LP filter will muddy the colours.'};
-const EXTRA={'M31':'It spans about 3°, six full moons across, so it needs a wide field or a mosaic.','M45':'The blue nebulosity only shows with no moon and plenty of integration; watch for bloated bright stars.','M81':'M82 sits just 0.6° away, so frame them together.','M82':'M81 sits just 0.6° away, so frame them together.','IC 1805':'It pairs well with the Soul Nebula next door in a mosaic.','IC 1848':'It pairs well with the Heart Nebula next door in a mosaic.','NGC 6992':'The full Veil spans 3°; the Eastern Veil alone fits a smaller field.','B33':'Bright Alnitak sits next to the Horsehead, so expect glare and keep subs short.','M42':'The core saturates quickly; blend short and long exposures.','NGC 7000':'Huge: pair it with the Pelican Nebula next door.','NGC 1499':'Long and faint, 2.5° end to end.'};
-function tipsFor(o,ev,r){const m=mountAdv(o,ev,r),it=integ(o);const fr=frameAdv(o),eq=m[0]==='EQ mode';const out=[TIPS[o.type]||'',`Aim for about ${it[1]} of total exposure. ${eq?'In EQ mode you can use 20–30 s subs.':'In Alt/Az mode keep subs at 10 s to limit field rotation.'}`,`Mount: ${eq?'set the S30 Pro up in EQ mode on a wedge and polar align':m[0]}, because it ${m[2]}.`];
-  if(fr)out.push(`Framing: ${fr[0]}, because ${fr[2]}.`);
-  if(EXTRA[o.id])out.push(EXTRA[o.id]);return out.filter(Boolean)}
+  MW:'Use the wide-angle camera on a dark, moonless night.'};
+const EXTRA={'M31':'It spans about 3°, so plan a mosaic.','M45':'The blue nebulosity only shows with no moon and plenty of integration; watch for bloated bright stars.','M81':'M82 sits just 0.6° away, so frame them together.','M82':'M81 sits just 0.6° away, so frame them together.','IC 1805':'It pairs well with the Soul Nebula next door in a mosaic.','IC 1848':'It pairs well with the Heart Nebula next door in a mosaic.','NGC 6992':'The full Veil spans 3°; the Eastern Veil alone fits one frame.','B33':'Bright Alnitak sits next to the Horsehead, so expect glare.','M42':'The core saturates quickly; keep subs short.','NGC 7000':'Huge: pair it with the Pelican Nebula next door.','NGC 1499':'Long and faint, 2.5° end to end.'};
+function tipsFor(o,ev,r){const m=mountAdv(o,ev,r),it=integ(o),fr=frameAdv(o),eq=m.s==='EQ';
+  const out=[TIPS[o.type]||'',`Aim for about ${it[1]} of total exposure. ${eq?'In EQ mode you can use 20–30 s subs.':'In Alt/Az mode keep subs at 10 s to limit field rotation.'}`,`Mount: ${eq?'set the S30 Pro up in EQ mode on a wedge and polar align':m.t}, because it ${m.why}.`];
+  if(fr)out.push(`Framing: ${fr.t.toLowerCase()}, because ${fr.why}.`);if(EXTRA[o.id])out.push(EXTRA[o.id]);return out.filter(Boolean)}
+const sizeTxt=o=>o.size?(o.size>=60?(o.size/60).toFixed(1)+'°':o.size+'′'):'';
+const winOf=(ev,r)=>[ev[r[0]].s.t,ev[r[0]+r[1]-1].s.t];
+const whenTxt=ds=>{const t=tonightDs();return ds===t?'Tonight':ds===addDays(t,1)?'Tomorrow':fmtD(ds)};
 
 // ---- weather (Open-Meteo; works when hosted on your own site) ----
 let WX=null,wxState='loading';
@@ -395,109 +470,130 @@ function cloud(t0,t1){if(!WX||t1>WX.t[WX.t.length-1]+36e5||t0<WX.t[0]-36e5)retur
   WX.t.forEach((t,i)=>{if(t>=t0-18e5&&t<=t1+18e5&&WX.c[i]!=null){s+=WX.c[i];n++}});return n?s/n:null}
 const cchip=c=>c==null?'':`<span class="chip ${c<30?'ok':c>65?'bad':''}">${c<30?'Clear':c>65?'Cloudy':'Partly cloudy'} ${Math.round(c)}%</span>`;
 
-// ---- dome ----
-let sel={o:null,ds:tonightDs(),i:72};
-function drawDome(){const svg=$('#dome'),W=svg.clientWidth;if(!W)return;const cx=W/2,cy=W/2,R=W/2-22;
+
+
+// ---- dome (one component, moved between slots) ----
+let sel={o:null,ds:tonightDs(),i:72},domeBare=false;
+function placeDome(slot,bare){const b=$('#domeBox');if(b.parentElement!==$(slot))$(slot).appendChild(b);domeBare=!!bare;requestAnimationFrame(drawDome)}
+function drawDome(){const svg=$('#dome'),W=svg.clientWidth;if(!W)return;const cx=W/2,cy=W/2,R=W/2-16,small=W<240;
   const P=(alt,az)=>{const r=R*(90-Math.max(0,alt))/90;return[(cx+r*Math.sin(az*D2R)).toFixed(1),(cy-r*Math.cos(az*D2R)).toFixed(1)]};
   let h=`<circle class="sky" cx="${cx}" cy="${cy}" r="${R}"/>`;
-  [30,60].forEach(a=>{h+=`<circle cx="${cx}" cy="${cy}" r="${R*(90-a)/90}" fill="none" stroke="#26314a" stroke-dasharray="3 4"/>`});
+  [30,60].forEach(a=>{h+=`<circle cx="${cx}" cy="${cy}" r="${R*(90-a)/90}" fill="none" stroke="#2f5d78" stroke-dasharray="3 4"/>`});
   const inner=[],outer=[];for(let a=0;a<=360;a+=2){inner.push(P(HZ[a%360],a).join(','));outer.unshift(P(0,a).join(','))}
   h+=`<path class="ground" d="M${inner.join('L')}L${outer.join('L')}Z"/>`;
-  h+=`<text x="${cx+3}" y="${cy-R*60/90-3}">30°</text><text x="${cx+3}" y="${cy-R*30/90-3}">60°</text>`;
-  [['N',0],['E',90],['S',180],['W',270]].forEach(([n,a])=>{const x=cx+(R+12)*Math.sin(a*D2R),y=cy-(R+12)*Math.cos(a*D2R)+4;h+=`<text class="card" x="${x}" y="${y}" text-anchor="middle">${n}</text>`});
+  if(!small)h+=`<text x="${cx+3}" y="${cy-R*60/90-3}">30°</text><text x="${cx+3}" y="${cy-R*30/90-3}">60°</text>`;
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([n,a])=>{const x=cx+(R+8)*Math.sin(a*D2R),y=cy-(R+8)*Math.cos(a*D2R)+4;h+=`<text class="card" x="${x}" y="${y}" text-anchor="middle">${n}</text>`});
   const box=$('#slideBox');
-  if(sel.o){const ev=evalObj(sel.o,sel.ds,null);let cur=null,pts=[];
-    const flush=()=>{if(pts.length>1){const col=cur==='g'?'var(--ha)':cur==='v'?'var(--o3)':'#56607a';h+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${cur==='x'?2:4}" stroke-linecap="round" ${cur==='x'?'stroke-dasharray="4 5"':''}/>`}};
+  if(sel.o&&!domeBare){const ev=evalObj(sel.o,sel.ds,null);let cur=null,pts=[];
+    const flush=()=>{if(pts.length>1){const col=cur==='g'?'var(--ha)':cur==='v'?'var(--o3)':'var(--off)';h+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${cur==='x'?1.6:small?3:4}" stroke-linecap="round" ${cur==='x'?'stroke-dasharray="4 5"':''}/>`}};
     ev.forEach(e=>{const st=e.alt<=0?null:e.good?'g':e.vis?'v':'x';const p=P(e.alt,e.az).join(',');
       if(st!==cur){if(st&&cur)pts.push(p);flush();pts=[];cur=st}if(st)pts.push(p)});flush();
-    ev.forEach((e,i)=>{if(i%6===0&&e.alt>0&&e.s.sa<=-6){const[x,y]=P(e.alt,e.az);h+=`<circle cx="${x}" cy="${y}" r="2.5" fill="var(--ink)"/><text x="${+x+6}" y="${+y-5}">${fmtT(e.s.t).slice(0,2)}</text>`}});
+    ev.forEach((e,i)=>{if(i%(small?12:6)===0&&e.alt>0&&e.s.sa<=-6){const[x,y]=P(e.alt,e.az);h+=`<circle cx="${x}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${+x+5}" y="${+y-4}">${fmtT(e.s.t).slice(0,2)}</text>`}});
     const e=ev[sel.i],s=e.s;
-    if(s.ma>0){const[x,y]=P(s.ma,s.maz);h+=`<circle cx="${x}" cy="${y}" r="9" fill="var(--moon)" opacity="${(0.25+0.75*s.il).toFixed(2)}"/><text x="${+x+12}" y="${+y+4}">Moon ${Math.round(s.il*100)}%</text>`}
-    if(e.alt>0){const[x,y]=P(e.alt,e.az);h+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
+    if(s.ma>0){const[x,y]=P(s.ma,s.maz);h+=`<circle cx="${x}" cy="${y}" r="${small?6:8}" fill="var(--moon)" opacity="${(0.25+0.75*s.il).toFixed(2)}"/>`+(small?'':`<text x="${+x+11}" y="${+y+4}">Moon ${Math.round(s.il*100)}%</text>`)}
+    if(e.alt>0){const[x,y]=P(e.alt,e.az);h+=`<circle cx="${x}" cy="${y}" r="${small?5:7}" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
     box.hidden=false;$('#tS').value=sel.i;
-    const st=e.alt<=0?'below the horizon':!e.clear?`behind your horizon (needs ${Math.round(hz(e.az)+ +S.margin)}° there)`:!e.dark?'clear, but the sky is not dark yet':!e.mok?'clear and dark, but moonlit':'clear, dark and moon-friendly';
-    $('#readout').innerHTML=`<b class="num">${fmtT(s.t)}</b> · ${Math.round(e.alt)}° up, ${Math.round(e.az)}° ${cmp(e.az)} · ${st}`;
-    $('#domeTitle').textContent=`${label(sel.o)} · ${fmtD(sel.ds)}`;
-  }else{box.hidden=true;$('#domeTitle').textContent=`${ACTIVE} horizon`}
+    const st=e.alt<=0?'below the horizon':!e.clear?`behind your horizon`:!e.dark?'sky not dark yet':!e.mok?'clear, moonlit':'clear, dark, moon-friendly';
+    $('#readout').innerHTML=`<b class="num">${fmtT(s.t)}</b> · ${Math.round(e.alt)}° ${cmp(e.az)} · ${st}`;
+  }else box.hidden=true;
   svg.innerHTML=h}
 const domeRO=new ResizeObserver(drawDome);domeRO.observe($('#dome'));
 $('#tS').addEventListener('input',e=>{sel.i=+e.target.value;drawDome()});
-function pick(o,ds,r){sel={o,ds,i:r&&r[0]>=0?r[0]+Math.floor(r[1]/2):72};drawDome();$('#dome').scrollIntoView({behavior:'smooth',block:'start'})}
+const midOf=r=>r&&r[0]>=0?r[0]+Math.floor(r[1]/2):72;
+
+// ---- sheet ----
+let sheetObj=null;
+function openSheet(o,ds,ev,r,body){sheetObj=o;sel={o,ds,i:midOf(r)};$('#shTitle').textContent=label(o);$('#shBody').innerHTML=body;$('#sheet').hidden=false;placeDome('#slotS')}
+function closeSheet(){$('#sheet').hidden=true;sheetObj=null;route()}
+$('#shClose').addEventListener('click',closeSheet);
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+$('#shOpen').addEventListener('click',()=>{const o=sheetObj;$('#sheet').hidden=true;sheetObj=null;goTarget(o)});
 
 // ---- summary ----
 function renderSummary(){const ds=tonightDs(),d=darkSpan(ds),N=night(ds),mid=N[72];
-  const up=N.filter(s=>s.ma>0&&s.sa<=+S.dark);let mt=`moon ${Math.round(mid.il*100)}% ${mid.wax?'waxing':'waning'}`;
+  let mt=`Moon ${Math.round(mid.il*100)}%`;
   if(d){const inDark=N.filter(s=>s.t>=d[0]&&s.t<=d[1]);const u=inDark.filter(s=>s.ma>0);
-    mt+=!u.length?', down all night':u.length===inDark.length?', up all night':inDark[0].ma>0?`, sets about ${fmtT(u[u.length-1].t)}`:`, rises about ${fmtT(u[0].t)}`}
+    mt+=!u.length?' down':u.length===inDark.length?' up all night':inDark[0].ma>0?` sets ${fmtT(u[u.length-1].t)}`:` rises ${fmtT(u[0].t)}`}
   const c=d?cloud(d[0],d[1]):null;
-  $('#summary').innerHTML=`Tonight: ${d?`dark <b>${fmtT(d[0])}–${fmtT(d[1])}</b>`:'no full darkness'} · ${mt}${c!=null?' · '+cchip(c):wxState==='off'?' · <span class="muted">weather unavailable here</span>':''}`}
+  $('#summary').innerHTML=`Tonight: ${d?`dark <b>${fmtT(d[0])}–${fmtT(d[1])}</b>`:'no full dark'} · ${mt}${c!=null?` · <b>${Math.round(c)}% cloud</b>`:wxState==='off'?' · no weather here':''}`}
 
-// ---- tab A ----
+// ---- plan by date ----
 const toT=(ds,v)=>{const[h,m]=v.split(':').map(Number);const d=dateAt(ds,h,m);if(h<12)d.setDate(d.getDate()+1);return d.getTime()};
 const hm=t=>{const d=new Date(t);return `${p2(d.getHours())}:${p2(Math.round(d.getMinutes()/5)*5%60)}`};
 function setWinDefaults(){const ds=$('#dA').value,d=darkSpan(ds)||(()=>{const N=night(ds);const i=N.findIndex(s=>s.sa<-12);return i<0?[N[60].t,N[84].t]:[N[i].t,N[NS-1-i].t]})();$('#fromA').value=hm(d[0]);$('#toA').value=hm(d[1])}
 function renderA(){const ds=$('#dA').value;if(!ds)return;const win=[toT(ds,$('#fromA').value||'20:00'),toT(ds,$('#toA').value||'02:00')];const min=+$('#minA').value,f=$('#fA').value;
   const rows=[];for(const o of CAT){if(f!=='all'&&!FIL[f].includes(o.type))continue;const ev=evalObj(o,ds,win),v=run(ev,'vis'),vm=mins(v);if(vm<min)continue;const g=run(ev,'good'),gm=mins(g);rows.push({o,ev,v,vm,g,gm,score:gm*2+vm})}
   rows.sort((a,b)=>b.score-a.score);
-  // weather strip
-  let wx='';if(WX){for(let t=Math.ceil(win[0]/36e5)*36e5;t<=win[1];t+=36e5){const c=cloud(t,t);if(c==null)continue;wx+=`<div class="wx"><div style="background:rgba(200,210,230,${(c/100*0.85+0.05).toFixed(2)})" title="${Math.round(c)}% cloud"></div>${fmtT(t).slice(0,2)}</div>`}
-    if(wx)wx=`<div class="wx" style="flex:0 0 auto;text-align:left;padding-right:6px;align-self:center">Cloud</div>`+wx}
+  let wx='';if(WX){for(let t=Math.ceil(win[0]/36e5)*36e5;t<=win[1];t+=36e5){const c=cloud(t,t);if(c==null)continue;wx+=`<div class="wx"><div style="background:rgba(207,227,238,${(c/100*0.85+0.05).toFixed(2)})" title="${Math.round(c)}% cloud"></div>${fmtT(t).slice(0,2)}</div>`}
+    if(wx)wx=`<div class="wx" style="flex:0 0 auto;text-align:left;padding-right:4px;align-self:start;line-height:18px">Cloud</div>`+wx}
   $('#wxA').innerHTML=wx;
   const c=cloud(win[0],win[1]);
-  $('#countA').innerHTML=`${rows.length} target${rows.length===1?'':'s'} clear your ${esc(ACTIVE.toLowerCase())} horizon for ${fmtDur(min)} or more between ${fmtT(win[0])} and ${fmtT(win[1])}. ${c!=null?cchip(c):wxState==='off'?'Weather shows when opened from your own site.':(WX?'Night is beyond the 16-day forecast.':'')}`;
-  $('#listA').innerHTML=rows.slice(0,40).map((r,k)=>{const t0=r.ev[r.v[0]].s.t,t1=r.ev[r.v[0]+r.v[1]-1].s.t;const gw=Math.round(r.gm/r.vm*100);
-    const mood=r.gm>=min?(r.gm>=r.vm?'Moon-friendly for the whole window':`Moon-friendly for ${fmtDur(r.gm)}`):'Moonlight will wash it out'+(SENS[r.o.type]==='md'&&!+S.nb?'; narrowband would help':'');
-    return `<li><button class="item" data-k="${k}"><span class="nm">${esc(label(r.o))}</span><span class="win">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(r.vm)}</span>
-    <span class="sub">${TYPES[r.o.type]} · ${pathText(r.ev,r.v)} · ${moonText(r.ev,r.v)}<br>${mood}${chips(r.o,r.ev,r.v)}</span>
-    <span class="bar"><span style="width:${gw}%;background:var(--ha)"></span><span style="width:${100-gw}%;background:var(--o3);opacity:.6"></span></span></button></li>`}).join('')||`<li class="note">Nothing clears long enough in that window. Try a shorter minimum or a wider time range.</li>`;
-  $('#listA').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const r=rows[+b.dataset.k];document.querySelectorAll('#listA .item').forEach(x=>x.classList.toggle('sel',x===b));pick(r.o,ds,r.v)}}
+  $('#countA').innerHTML=`<b style="color:var(--ink)">${rows.length}</b> clear your horizon for ${fmtDur(min)}+ between ${fmtT(win[0])} and ${fmtT(win[1])}${c!=null?` · ${Math.round(c)}% cloud`:WX?' · beyond forecast':''}`;
+  $('#listA').innerHTML=rows.slice(0,40).map((r,k)=>{const[t0,t1]=winOf(r.ev,r.v);const gw=Math.round(r.gm/r.vm*100);
+    return `<li><button class="item" data-k="${k}"><span class="nm">${esc(label(r.o))}</span><span class="win">${fmtT(t0)}–${fmtT(t1)}</span>
+    <span class="sub">${TYPES[r.o.type]} · ${fmtDur(r.vm)} · ${r.gm>=r.vm?'moon-friendly':r.gm>=min?`moon-friendly ${fmtDur(r.gm)}`:'moonlit'}${chips(r.o,r.ev,r.v)}</span></button></li>`}).join('')||`<li class="note">Nothing clears long enough in that window. Try a shorter minimum or a wider time range.</li>`;
+  $('#listA').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const r=rows[+b.dataset.k];const[t0,t1]=winOf(r.ev,r.v);
+    const mood=r.gm>=r.vm?'Moon-friendly for the whole window.':r.gm>=min?`Moon-friendly for ${fmtDur(r.gm)} of it.`:'Moonlight will wash it out'+(SENS[r.o.type]==='md'&&!+S.nb?'; the LP filter would help.':'.');
+    openSheet(r.o,ds,r.ev,r.v,`<div class="note"><b>${fmtD(ds)} · ${fmtT(t0)}–${fmtT(t1)} (${fmtDur(r.vm)})</b><br>${TYPES[r.o.type]}${sizeTxt(r.o)?' · '+sizeTxt(r.o)+' across':''} · ${pathText(r.ev,r.v)}<br>${moonText(r.ev,r.v)}. ${mood}${chips(r.o,r.ev,r.v,true)}</div>`)}}
 ['#fromA','#toA','#minA','#fA'].forEach(s=>$(s).addEventListener('change',renderA));
 $('#dA').addEventListener('change',()=>{setWinDefaults();renderA()});
 
-// ---- tab B ----
+// ---- plan by target ----
 const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 function findObj(q){const k=key(q);if(!k)return null;const all=o=>[o.id,o.name,...o.al].map(key);
   return CAT.find(o=>all(o).includes(k))||CAT.find(o=>all(o).some(x=>x.startsWith(k)))||CAT.find(o=>all(o).some(x=>x.includes(k)))}
 $('#names').innerHTML=CAT.map(o=>`<option value="${esc(label(o))}">`).join('');
 function bestClear(o,arr){let b={m:-99,alt:0,az:0};for(let H=-180;H<180;H+=1){const[alt,az]=altaz(o.ra,o.dec,o.ra+H*D2R);if(alt<=0)continue;const m=alt-hzOf(arr,az);if(m>b.m)b={m,alt,az}}return b}
-let RES=[],curB=null;
-function renderB(o){curB=o;const V=$('#verdict'),L=$('#listB');const min=+$('#minA').value;
+let RES=[],curB=null,curPanel='nights',curNight=null;
+function showTgt(body){$('#tgtBody').hidden=!body;$('#tgtEmpty').hidden=!!body}
+function renderPicks(){const L=SHOW.map(id=>CAT.find(o=>o.id===id)).filter(o=>o&&bestClear(o,HZ).m>=+S.margin);
+  $('#picks').innerHTML=L.map(o=>`<button type="button" data-id="${esc(o.id)}">${esc(o.name)}</button>`).join('');}
+$('#picks').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goTarget(CAT.find(o=>o.id===b.dataset.id))});
+function goTarget(o){$('#qB').value=label(o);if(location.hash!=='#target')location.hash='target';renderB(o)}
+function setPanel(p){curPanel=p;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('[data-panel]').forEach(d=>d.hidden=d.dataset.panel!==p);if(p==='year')requestAnimationFrame(drawYear)}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPanel(b.dataset.p)});
+function renderFacts(o,r,ds,ev,rr){const min=+$('#minA').value;let w='';
+  if(r&&rr&&rr[0]>=0){const[t0,t1]=winOf(ev,rr);w=`<div class="when">${whenTxt(ds)}</div><div class="k">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(mins(rr))}${r.gm>=min?'':' · moonlit'}<br>${pathText(ev,rr)}</div>`}
+  $('#tgtFacts').innerHTML=`<h3>${esc(o.name)}</h3><div class="k">${esc(o.id!==o.name?o.id+' · ':'')}${TYPES[o.type]}${sizeTxt(o)?' · '+sizeTxt(o):''}</div>${w}${chips(o,ev,rr)}`}
+function pickNight(o,r){curNight=r;const min=+$('#minA').value,rr=r.gm>=min?r.g:r.v;sel={o,ds:r.ds,i:midOf(rr)};renderFacts(o,r,r.ds,r.ev,rr);drawDome();drawYear();
+  document.querySelectorAll('#listB .item').forEach(x=>x.classList.toggle('sel',x.dataset.ds===r.ds))}
+function renderB(o){curB=o;const min=+$('#minA').value;const M=$('#tgtMsg');
   const maxAlt=90-Math.abs(S.lat-o.decDeg);
-  if(maxAlt<=0){V.innerHTML=`<div class="note bad"><b>${esc(label(o))} never rises from ${(+S.lat).toFixed(1)}°N.</b> At declination ${o.decDeg.toFixed(1)}° it stays below the southern horizon all year. It first rises south of about ${(90+o.decDeg).toFixed(0)}°N and gets well placed further south still, so it's a target for a southern trip.</div>`;$('#yearFig').hidden=true;L.innerHTML='';sel={o:null,ds:tonightDs(),i:72};drawDome();return}
+  if(maxAlt<=0){showTgt(false);M.innerHTML=`<div class="note bad"><b>${esc(label(o))} never rises from ${(+S.lat).toFixed(1)}°N.</b> At declination ${o.decDeg.toFixed(1)}° it stays below the southern horizon all year. It first rises south of about ${(90+o.decDeg).toFixed(0)}°N, so it's one for a southern trip.</div>`;return}
   const bc=bestClear(o,HZ);const others=Object.keys(SPOTS).filter(n=>n!==ACTIVE&&bestClear(o,SPOTS[n]).m>=+S.margin);
-  if(bc.m<+S.margin){V.innerHTML=`<div class="note bad"><b>${esc(label(o))} never clears your ${esc(ACTIVE.toLowerCase())} horizon.</b> At best it is ${Math.round(bc.alt)}° up toward ${cmp(bc.az)}, where your horizon is ${Math.round(hzOf(HZ,bc.az))}°.${others.length?` It does clear from: ${others.map(esc).join(', ')}.`:''}</div>`;$('#yearFig').hidden=true;L.innerHTML='';sel={o,ds:tonightDs(),i:72};drawDome();return}
+  if(bc.m<+S.margin){showTgt(false);M.innerHTML=`<div class="note bad"><b>${esc(label(o))} never clears your ${esc(ACTIVE.toLowerCase())} horizon.</b> At best it is ${Math.round(bc.alt)}° up toward ${cmp(bc.az)}, where your horizon is ${Math.round(hzOf(HZ,bc.az))}°.${others.length?` It does clear from: ${others.map(esc).join(', ')}.`:''}</div>`;return}
+  M.innerHTML='';showTgt(true);placeDome('#slotT');
   const start=tonightDs();RES=[];for(let i=0;i<366;i++){const ds=addDays(start,i),ev=evalObj(o,ds,null),v=run(ev,'vis'),g=run(ev,'good');RES.push({ds,ev,v,g,vm:mins(v),gm:mins(g)})}
   const mon={};RES.forEach(r=>{const m=r.ds.slice(0,7);(mon[m]=mon[m]||[]).push(r.vm>=min)});
   const good=Object.entries(mon).filter(([,a])=>a.filter(Boolean).length>=a.length/2).map(([m])=>dateAt(m+'-15',12).toLocaleDateString([],{month:'short'})).filter((m,i,a)=>a.indexOf(m)===i);
   const soon=RES.slice(0,75).filter(r=>r.gm>=min);
-  let html=`<div class="note"><b>${esc(label(o))}</b> · ${TYPES[o.type]}${o.size?` · ${o.size>=60?(o.size/60).toFixed(1)+'°':o.size+'′'} across`:''}. ${good.length?`Clears your horizon in darkness for ${fmtDur(min)}+ in: ${good.join(', ')}.`:`It only clears briefly; the longest dark window this year is ${fmtDur(Math.max(...RES.map(r=>r.vm)))}.`} ${soon.length?`${soon.length} moon-friendly night${soon.length>1?'s':''} in the next 75 days.`:'No moon-friendly nights of that length in the next 75 days.'}</div>`;
+  $('#seasonB').textContent=good.length?`Clears your horizon in darkness for ${fmtDur(min)}+ in ${good.join(', ')}. ${soon.length} moon-friendly night${soon.length===1?'':'s'} in the next 75 days.`:`It only clears briefly; the longest dark window this year is ${fmtDur(Math.max(...RES.map(r=>r.vm)))}.`;
   const f0=soon[0]||RES.find(r=>r.vm>=min)||RES[0],r0=f0.gm>=min?f0.g:f0.v;
-  html+=`<div class="note"><b>How to shoot it</b>${chips(o,f0.ev,r0)}<ul class="tips">${tipsFor(o,f0.ev,r0).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
-  V.innerHTML=html;$('#yearFig').hidden=false;drawYear();
-  let rows=soon.slice(0,12),title='Best upcoming nights';
-  if(!rows.length){const nxt=RES.find(r=>r.gm>=min);rows=RES.slice(0,75).filter(r=>r.vm>=min).sort((a,b)=>b.gm-a.gm).slice(0,8).sort((a,b)=>a.ds<b.ds?-1:1);title=nxt?`Next moon-friendly night: ${fmtD(nxt.ds)}. Meanwhile, moonlit options:`:'Moonlit options'}
-  L.innerHTML=`<li class="muted sm">${title}</li>`+rows.map((r,k)=>{const rr=r.gm>=min?r.g:r.v,t0=r.ev[rr[0]].s.t,t1=r.ev[rr[0]+rr[1]-1].s.t;const c=cloud(t0,t1);
-    return `<li><button class="item" data-ds="${r.ds}"><span class="nm">${fmtD(r.ds)}</span><span class="win">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(mins(rr))}</span><span class="sub">${pathText(r.ev,rr)} · ${moonText(r.ev,rr)} ${cchip(c)}</span></button></li>`}).join('');
-  L.onclick=e=>{const b=e.target.closest('.item');if(!b)return;const r=RES.find(x=>x.ds===b.dataset.ds);document.querySelectorAll('#listB .item').forEach(x=>x.classList.toggle('sel',x===b));pick(o,r.ds,r.gm>=min?r.g:r.v)};
-  const f=soon[0]||RES.find(r=>r.vm>=min)||RES[0];pick(o,f.ds,f.gm>=min?f.g:f.v)}
+  $('#howB').innerHTML=`${chips(o,f0.ev,r0,true)}<ul class="tips">${tipsFor(o,f0.ev,r0).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  let rows=soon.slice(0,14),title='';
+  if(!rows.length){const nxt=RES.find(r=>r.gm>=min);rows=RES.slice(0,75).filter(r=>r.vm>=min).sort((a,b)=>b.gm-a.gm).slice(0,8).sort((a,b)=>a.ds<b.ds?-1:1);title=nxt?`Next moon-friendly night: ${fmtD(nxt.ds)}. Meanwhile, moonlit options:`:'Only moonlit options in the next 75 days:'}
+  $('#listB').innerHTML=(title?`<li class="muted sm">${title}</li>`:'')+(rows.map(r=>{const rr=r.gm>=min?r.g:r.v,[t0,t1]=winOf(r.ev,rr);const c=cloud(t0,t1);
+    return `<li><button class="item" data-ds="${r.ds}"><span class="nm">${whenTxt(r.ds)}</span><span class="win">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(mins(rr))}</span><span class="sub">${moonText(r.ev,rr)}${c!=null?` · ${Math.round(c)}% cloud`:''}</span></button></li>`}).join('')||'<li class="note">No nights long enough in the next 75 days. Check the Year tab for its season.</li>');
+  $('#listB').onclick=e=>{const b=e.target.closest('.item');if(!b)return;pickNight(o,RES.find(x=>x.ds===b.dataset.ds))};
+  setPanel(curPanel);pickNight(o,f0)}
 function drawYear(){const svg=$('#year'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!RES.length)return;const min=+$('#minA').value;
-  const mx=Math.max(240,...RES.map(r=>r.vm)),bw=W/RES.length,y=m=>H-22-(H-30)*m/mx;let h='';
-  RES.forEach((r,i)=>{const x=(i*bw).toFixed(1);if(r.vm)h+=`<rect x="${x}" y="${y(r.vm)}" width="${Math.max(1,bw)}" height="${H-22-y(r.vm)}" fill="var(--o3)" opacity=".45"/>`;if(r.gm)h+=`<rect x="${x}" y="${y(r.gm)}" width="${Math.max(1,bw)}" height="${H-22-y(r.gm)}" fill="var(--ha)"/>`;
-    if(r.ds.endsWith('-01')||i===0)h+=`<line x1="${x}" x2="${x}" y1="${H-22}" y2="${H-16}" stroke="var(--dim)"/>`+(W>420||+r.ds.slice(5,7)%2?`<text x="${+x+2}" y="${H-4}">${dateAt(r.ds,12).toLocaleDateString([],{month:'short'})}</text>`:'')});
-  h+=`<line x1="0" x2="${W}" y1="${y(min)}" y2="${y(min)}" stroke="var(--dim)" stroke-dasharray="3 4"/><text x="4" y="${y(min)-4}">${fmtDur(min)}</text>`;
-  const si=RES.findIndex(r=>r.ds===sel.ds);if(si>=0)h+=`<rect x="${si*bw-1}" y="4" width="${Math.max(3,bw+2)}" height="${H-26}" fill="none" stroke="var(--ink)"/>`;
+  const mx=Math.max(240,...RES.map(r=>r.vm)),bw=W/RES.length,y=m=>H-20-(H-28)*m/mx;let h='';
+  RES.forEach((r,i)=>{const x=(i*bw).toFixed(1);if(r.vm)h+=`<rect x="${x}" y="${y(r.vm)}" width="${Math.max(1,bw)}" height="${H-20-y(r.vm)}" fill="var(--o3)" opacity=".45"/>`;if(r.gm)h+=`<rect x="${x}" y="${y(r.gm)}" width="${Math.max(1,bw)}" height="${H-20-y(r.gm)}" fill="var(--ha)"/>`;
+    if(r.ds.endsWith('-01')||i===0)h+=`<line x1="${x}" x2="${x}" y1="${H-20}" y2="${H-15}" stroke="var(--dim)"/>`+(+r.ds.slice(5,7)%2?`<text x="${+x+2}" y="${H-3}">${dateAt(r.ds,12).toLocaleDateString([],{month:'short'})}</text>`:'')});
+  h+=`<line x1="0" x2="${W}" y1="${y(min)}" y2="${y(min)}" stroke="var(--dim)" stroke-dasharray="3 4"/><text x="3" y="${y(min)-3}">${fmtDur(min)}</text>`;
+  const si=RES.findIndex(r=>r.ds===sel.ds);if(si>=0)h+=`<rect x="${si*bw-1}" y="3" width="${Math.max(3,bw+2)}" height="${H-23}" fill="none" stroke="var(--ink)"/>`;
   svg.innerHTML=h}
 const yearRO=new ResizeObserver(drawYear);yearRO.observe($('#year'));
-$('#year').addEventListener('click',e=>{const b=$('#year').getBoundingClientRect();const i=Math.floor((e.clientX-b.left)/b.width*RES.length);const r=RES[i];if(!r||!curB)return;pick(curB,r.ds,r.gm>=+$('#minA').value?r.g:r.v.length?r.v:null);drawYear()});
-$('#formB').addEventListener('submit',e=>{e.preventDefault();const o=findObj($('#qB').value);if(!o){$('#verdict').innerHTML=`<div class="note bad">I couldn't find "${esc($('#qB').value)}" in the catalog. Try another name, or enter its coordinates below.</div>`;$('#listB').innerHTML='';$('#yearFig').hidden=true;return}$('#qB').value=label(o);renderB(o)});
-$('#goC').addEventListener('click',()=>{const ra=parseFloat($('#raC').value),dec=parseFloat($('#decC').value);if(!(ra>=0&&ra<24&&dec>=-90&&dec<=90)){$('#verdict').innerHTML='<div class="note bad">RA must be 0–24 hours and Dec −90 to +90°.</div>';return}
-  renderB({id:'Custom',name:`RA ${ra}h, Dec ${dec}°`,al:[],type:$('#tyC').value,raH:ra,decDeg:dec,ra:ra*15*D2R,dec:dec*D2R,size:0})});
+$('#year').addEventListener('click',e=>{const b=$('#year').getBoundingClientRect();const r=RES[Math.floor((e.clientX-b.left)/b.width*RES.length)];if(r&&curB)pickNight(curB,r)});
+$('#formB').addEventListener('submit',e=>{e.preventDefault();$('#qB').blur();const o=findObj($('#qB').value);if(!o){showTgt(false);$('#tgtMsg').innerHTML=`<div class="note bad">I couldn't find "${esc($('#qB').value)}". Try another name, or enter coordinates below.</div>`;return}goTarget(o)});
+$('#goC').addEventListener('click',()=>{const ra=parseFloat($('#raC').value),dec=parseFloat($('#decC').value);if(!(ra>=0&&ra<24&&dec>=-90&&dec<=90)){$('#tgtMsg').innerHTML='<div class="note bad">RA must be 0–24 hours and Dec −90 to +90°.</div>';return}
+  goTarget({id:'Custom',name:`RA ${ra}h Dec ${dec}°`,al:[],type:$('#tyC').value,raH:ra,decDeg:dec,ra:ra*15*D2R,dec:dec*D2R,size:0})});
 
-// ---- tab C ----
+// ---- my sky ----
 function renderSky(){const s=HZ,lo=Math.min(...s),hi=Math.max(...s),iLo=s.indexOf(lo),iHi=s.indexOf(hi);
-  const south=hz(180),north=hz(0),decS=south+ +S.lat-90;
-  const lowN=north+90-S.lat; // dec needed to clear due north at lower transit
-  $('#skyStats').innerHTML=`<div class="note"><b>${esc(ACTIVE)}:</b> lowest horizon ${lo.toFixed(0)}° toward ${cmp(iLo)} (${iLo}°), highest ${hi.toFixed(0)}° toward ${cmp(iHi)} (${iHi}°). Due south the horizon is ${south.toFixed(0)}°, so a target has to be at declination +${decS.toFixed(0)}° or higher to clear it as it crosses the meridian. Due north it is ${north.toFixed(0)}°, so anything above about +${Math.min(89,lowN).toFixed(0)}° stays clear all night, every night.</div>`;
+  const south=hz(180),north=hz(0),decS=south+ +S.lat-90,lowN=north+90-S.lat;
+  $('#skyStats').innerHTML=`<div class="note"><b>${esc(ACTIVE)}:</b> lowest horizon ${lo.toFixed(0)}° toward ${cmp(iLo)}, highest ${hi.toFixed(0)}° toward ${cmp(iHi)}. Due south it is ${south.toFixed(0)}°, so targets need declination +${decS.toFixed(0)}° or higher to clear it on the meridian. Due north it is ${north.toFixed(0)}°, so anything above about +${Math.min(89,lowN).toFixed(0)}° stays clear all night.</div>`;
   $('#lat').value=S.lat;$('#lon').value=S.lon;$('#margin').value=S.margin;$('#dark').value=S.dark;$('#nb').value=S.nb}
 function parseCSV(txt){const pts=[];txt.split(/\r?\n/).forEach(l=>{const[a,b]=l.split(',').map(Number);if(isFinite(a)&&isFinite(b)&&l.trim())pts.push([nrm(a),b])});
   if(pts.length<8)return null;pts.sort((x,y)=>x[0]-y[0]);const out=[];
@@ -512,37 +608,59 @@ function fillSpots(){$('#spotSel').innerHTML=Object.keys(SPOTS).map(n=>`<option 
 $('#spotSel').addEventListener('change',e=>{ACTIVE=e.target.value;HZ=SPOTS[ACTIVE];save('asp.active',ACTIVE);rerender()});
 ['#lat','#lon','#margin','#dark','#nb'].forEach(s=>$(s).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!isFinite(v))return;S[e.target.id]=v;save('asp.settings',S);nights.clear();rerender()}));
 
-function rerender(){renderSummary();renderSky();setWinDefaults();renderA();if(curB)renderB(curB);else drawDome();renderRecs()}
-let red=load('asp.red',false);document.documentElement.classList.toggle('red',red);
-$('#redBtn').addEventListener('click',()=>{red=!red;document.documentElement.classList.toggle('red',red);save('asp.red',red)});
+// ---- unicorns: inspiring stretch targets, 5 random categories per load ----
+const UNI=[
+ {cat:'Most colourful',col:'var(--ha)',ids:['IC 1805','NGC 2237','M8','M20','IC 1396','NGC 7023','NGC 6888','M45','IC 1318','NGC 7635']},
+ {cat:'Most bizarre',col:'var(--moon)',ids:['IC 443','NGC 281','NGC 7380','Sh2-129','Abell 21','Sh2-240','NGC 2174','Sh2-157','NGC 6543']},
+ {cat:'Instantly recognisable',col:'var(--o3)',ids:['M31','M45','M42','B33','M57','M27','M51','M16','NGC 7000','M1']},
+ {cat:'Galaxies with character',col:'var(--blue)',ids:['M104','M82','NGC 4565','NGC 4631','M64','M63','Leo Triplet','M101','NGC 891']},
+ {cat:'Ghostly and faint',col:'var(--ha)',ids:['NGC 6992','NGC 1499','IC 2118','Sh2-240','Barnard\'s Loop','Sh2-129','Abell 21','IC 443']},
+ {cat:'Two for one',col:'var(--moon)',ids:['M81','IC 1805','Leo Triplet','Markarian\'s Chain','NGC 869','NGC 7331','NGC 7000']},
+ {cat:'Star nurseries',col:'var(--o3)',ids:['M16','IC 1396','NGC 2264','Sh2-155','IC 1848','NGC 7635','M17','NGC 2174']},
+ {cat:'Dying stars',col:'var(--blue)',ids:['M57','M27','M97','NGC 6543','NGC 7293','M1','NGC 2392','M76']},
+ {cat:'Great stories',col:'var(--ha)',ids:['M1','M87','M13','M31','M82','M45','NGC 6992']}];
+const FACT={'IC 1805':'A glowing red heart 7,500 light-years away, with a cluster of young stars beating at its centre.','NGC 2237':'A pink rose of gas petals, about 130 light-years across, wrapped around a cluster of hot young stars.','M8':'A vast stellar nursery cut by dark lanes of dust, bright enough to see with the naked eye from dark skies.','M20':'Red, blue and black all in one frame: glowing gas, reflected starlight and dust lanes that split it in three.','IC 1396':'A dark, curling trunk of dust being sculpted by starlight inside a huge red nebula.','NGC 7023':'A soft blue flower of dust lit by a single star, floating in a field of brown dark nebulae.','NGC 6888':'A bubble blown by the wind of a dying giant star, in red hydrogen and teal oxygen.','M45':'Seven sisters wrapped in blue reflection haze; the nebulosity is the real prize.','IC 1318':'The glowing clouds around Sadr, in the heart of the Summer Triangle, packed with dust and red gas.','NGC 7635':'A near-perfect bubble, 7 light-years wide, blown by one massive star.',
+'IC 443':'The shredded remains of a supernova, shaped uncannily like a jellyfish trailing tentacles.','NGC 281':'It looks just like Pac-Man chomping through space.','NGC 7380':'A red wizard in a pointed hat, complete with a long cloak and a raised arm.','Sh2-129':'A faint red bat, and inside it a giant blue squid that is only visible in oxygen light. The squid alone is a real trophy.','Abell 21':'A dying star\'s shell with tangled, snake-like filaments, which is how it got the name Medusa.','Sh2-240':'A supernova remnant that looks like a plate of spaghetti thrown across the sky.','NGC 2174':'The profile of a monkey\'s face, carved in red gas and dark dust.','Sh2-157':'A huge red claw reaching across the Milky Way in Cassiopeia.','NGC 6543':'One of the most intricate planetary nebulae known: shells inside shells, like a cat\'s eye.',
+'M31':'Our nearest big spiral neighbour, 2.5 million light-years away and six full moons wide.','M42':'The best-known nebula in the sky: a star factory you can see without binoculars.','B33':'A dark horse head rising from a red curtain of gas. It\'s on everyone\'s list.','M57':'A perfect smoke ring left by a dying star.','M27':'A glowing apple core of gas around a dying star, the first planetary nebula ever found.','M51':'A face-on spiral pulling on a smaller companion galaxy, with both visible in one frame.','M16':'Home of the Pillars of Creation, made famous by Hubble.','NGC 7000':'Its glowing gas traces the outline of the North American continent, with Mexico and the Gulf included.','M1':'The wreck of a star that exploded in 1054; there\'s a spinning neutron star at its heart.',
+'M104':'A brilliant bulge sliced by a dark dust lane, like a hat seen edge-on.','M82':'A starburst galaxy blasting red plumes of gas out of its core.','NGC 4565':'A perfectly edge-on spiral, thin as a needle, with a dust lane down its spine.','NGC 4631':'A long, lumpy edge-on galaxy that really does look like a whale.','M64':'A dark band of dust over its bright core gives it a black eye.','M63':'A galaxy with fluffy, patchy arms like the head of a sunflower.','Leo Triplet':'Three galaxies, three different angles, one frame.','M101':'A huge face-on spiral with lopsided arms full of pink star-forming knots.','NGC 891':'An edge-on spiral that looks like the Milky Way would from the outside.',
+'NGC 6992':'Delicate lace from a star that exploded 10,000 years ago, spread over 3°.','NGC 1499':'A long red cloud that looks like the state of California.','IC 2118':'A ghostly blue witch\'s profile lit by the star Rigel.','Barnard\'s Loop':'A giant arc of red gas curving around the whole of Orion.',
+'M81':'A grand spiral and a starburst galaxy side by side, interacting.','Markarian\'s Chain':'A curving chain of galaxies through the heart of the Virgo Cluster.','NGC 869':'Two bright star clusters side by side in Perseus, like a pair of jewel boxes.','NGC 7331':'A big spiral with little "fleas" of background galaxies around it, and Stephan\'s Quintet next door.',
+'NGC 2264':'A dark cone of dust topped by the Christmas Tree Cluster.','Sh2-155':'A dark cave mouth opening into glowing red gas.','IC 1848':'Next door to the Heart Nebula: a soul shape full of pillars and newborn stars.','M17':'A glowing swan gliding through Sagittarius.',
+'M97':'A round planetary nebula with two dark eyes staring back at you.','NGC 7293':'One of the closest planetary nebulae to us, and it looks like a giant eye.','NGC 2392':'A dying star wrapped in a fur-trimmed hood.','M76':'A miniature version of the Dumbbell Nebula, small and challenging.',
+'M87':'A giant elliptical galaxy whose central black hole was the first ever photographed, in 2019.','M13':'Hundreds of thousands of stars in one ball. Astronomers beamed a radio message at it in 1974.'};
+let uniToken=0;
+function challenge(o,ev,r){const m=moonNeed(o),mo=mountAdv(o,ev,r),fr=frameAdv(o),it=integ(o);const a=[];
+  if(m.c==='bad')a.push('a moonless night');if(mo.s==='EQ')a.push('EQ mode');if(fr&&fr.s==='Mosaic')a.push('a mosaic');if(fr&&fr.s==='Small')a.push('cropping in');a.push(`about ${it[1].split(',')[0]} of exposure`);
+  return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]}
+function nextNight(o,min,start){let lit=null;for(let i=0;i<366;i++){const ds=addDays(start,i),ev=evalObj(o,ds,null),g=run(ev,'good');if(mins(g)>=min)return{ds,ev,r:g,moonlit:false};if(!lit){const v=run(ev,'vis');if(mins(v)>=min)lit={ds,ev,r:v,moonlit:true}}}return lit}
+function renderUnicorns(){const tok=++uniToken,L=$('#unis'),min=+$('#minA').value,start=tonightDs();
+  const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  L.innerHTML='<li class="muted sm">Rounding up unicorns…</li>';
+  setTimeout(()=>{if(tok!==uniToken)return;const used=new Set(),out=[];
+    for(const c of shuf(UNI)){if(out.length>=5)break;
+      for(const id of shuf(c.ids)){const o=CAT.find(x=>x.id===id);if(!o||used.has(id)||bestClear(o,HZ).m<+S.margin)continue;const n=nextNight(o,min,start);if(!n)continue;used.add(id);out.push({c,o,n});break}}
+    L.innerHTML=out.map((x,k)=>{const days=Math.round((dateAt(x.n.ds,12)-dateAt(start,12))/864e5);
+      const when=days<2?whenTxt(x.n.ds):dateAt(x.n.ds,12).toLocaleDateString([],{month:'short',day:'numeric'});
+      const rel=days<2?'':days<21?`in ${days} days`:days<70?`in ${Math.round(days/7)} weeks`:`in ${Math.round(days/30.4)} months`;
+      return `<li><button class="item uni" data-k="${k}" style="--c:${x.c.col}"><span class="cat">${x.c.cat}</span><span class="win ${days<1?'when-t':''}">${when}${x.n.moonlit?' ☾':''}</span>
+      <span class="nm2">${esc(x.o.name)}</span>
+      <span class="sub">${esc(FACT[x.o.id]||TYPES[x.o.type])}<br><span class="ch">Challenge: ${challenge(x.o,x.n.ev,x.n.r)}.${rel?` Next good night ${rel}.`:''}</span></span></button></li>`}).join('')||'<li class="note">No unicorns clear this spot\'s horizon. Try another sky spot.</li>';
+    L.onclick=e=>{const b=e.target.closest('.item');if(b)goTarget(out[+b.dataset.k].o)}},30)}
 
-
-// ---- home recommendations ----
-let recToken=0;
-function renderRecs(){const tok=++recToken,L=$('#recs'),start=tonightDs(),min=+$('#minA').value;const list=SHOW.map(id=>CAT.find(o=>o.id===id)).filter(o=>o&&bestClear(o,HZ).m>=+S.margin);
-  const out=[];let k=0;
-  const step=()=>{if(tok!==recToken)return;const t0=performance.now();
-    while(k<list.length&&performance.now()-t0<30){const o=list[k++];let hit=null,lit=null;
-      for(let i=0;i<90;i++){const ds=addDays(start,i),ev=evalObj(o,ds,null),g=run(ev,'good');if(mins(g)>=min){hit={ds,ev,r:g,m:mins(g)};break}if(!lit){const v=run(ev,'vis');if(mins(v)>=min)lit={ds,ev,r:v,m:mins(v)}}}
-      if(hit||lit)out.push({o,...(hit||lit),moonlit:!hit})}
-    if(k<list.length){setTimeout(step,0);return}
-    out.sort((a,b)=>a.moonlit-b.moonlit||(a.ds<b.ds?-1:a.ds>b.ds?1:b.m-a.m));
-    const today=tonightDs(),tom=addDays(today,1);
-    L.innerHTML=out.map((x,n)=>{const t0=x.ev[x.r[0]].s.t,t1=x.ev[x.r[0]+x.r[1]-1].s.t;const when=x.ds===today?'Tonight':x.ds===tom?'Tomorrow':fmtD(x.ds);const c=cloud(t0,t1);
-      return `<li><button class="item" data-n="${n}"><span class="nm">${esc(label(x.o))}</span><span class="win">${when}</span>
-      <span class="sub">${TYPES[x.o.type]} · ${fmtT(t0)}–${fmtT(t1)} (${fmtDur(x.m)}) · ${pathText(x.ev,x.r)}${x.moonlit?' · <span style="color:var(--ha)">no moon-friendly night in the next 90 days</span>':''} ${cchip(c)}${chips(x.o,x.ev,x.r)}</span></button></li>`}).join('')||'<li class="note">None of the showpiece targets clear your horizon in the next 90 nights.</li>';
-    L.onclick=e=>{const b=e.target.closest('.item');if(!b)return;const x=out[+b.dataset.n];location.hash='target';$('#qB').value=label(x.o);renderB(x.o)}};
-  setTimeout(step,0)}
-
-// ---- tabs ----
+// ---- views ----
 const VIEWS=['home','target','date','sky'];
 function route(){const h=location.hash.slice(1),t=VIEWS.includes(h)?h:'home';
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));VIEWS.forEach(n=>$('#tab-'+n).hidden=n!==t);$('#domeSec').hidden=t==='home';
-  if(t==='target')drawYear();if(t!=='home')requestAnimationFrame(drawDome)}
+  document.querySelectorAll('.tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));VIEWS.forEach(n=>$('#tab-'+n).hidden=n!==t);
+  if(!$('#sheet').hidden)return;
+  if(t==='sky')placeDome('#slotK',true);
+  else if(t==='target'&&curB&&curNight&&!$('#tgtBody').hidden){placeDome('#slotT');pickNight(curB,curNight)}
+  if(t==='target'&&curPanel==='year')requestAnimationFrame(drawYear)}
 addEventListener('hashchange',route);
+function rerender(){renderSummary();renderSky();renderPicks();setWinDefaults();renderA();if(curB)renderB(curB);drawDome();renderUnicorns()}
 
 fillSpots();$('#dA').value=tonightDs();route();rerender();
-loadWx().then(()=>{renderSummary();renderA();if(curB)renderB(curB);if(WX)renderRecs()});
+loadWx().then(()=>{renderSummary();renderA();if(curB)renderB(curB)});
+$('#shuffle').addEventListener('click',renderUnicorns);
 }
 </script>
 </body>
