@@ -40,7 +40,7 @@ h1{font-size:26px;line-height:1.05;margin:0;flex:1}
 #spotSel{min-height:36px;padding:4px 10px;font-size:15px;border-radius:18px;background:var(--panel2)}
 .iconBtn{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border-radius:20px;background:var(--panel2);color:var(--dim);text-decoration:none}
 .iconBtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-#summary{margin-top:5px;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#summary{margin-top:5px;font-size:14px;line-height:1.35;color:var(--dim)}
 #summary b{color:var(--ink);font-weight:500}
 .bar{margin:0 -16px;padding:calc(env(safe-area-inset-top) + 12px) 10px 8px;display:grid;grid-template-columns:88px minmax(0,1fr) 88px;align-items:center;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#173747,#0f2633)}
 .bar h2{text-align:center;font-size:19px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -165,7 +165,8 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--dim);min-height:36px;
     <label>From<input type="time" id="fromA"></label>
     <label>To<input type="time" id="toA"></label>
     <label>At least<select id="minA"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1.5 h</option><option value="120" selected>2 h</option><option value="180">3 h</option><option value="240">4 h</option></select></label>
-    <label style="grid-column:span 2">Show<select id="fA"><option value="all">All targets</option><option value="gal">Galaxies</option><option value="neb">Nebulae</option><option value="clu">Clusters</option></select></label>
+    <label>Show<select id="fA"><option value="all">All targets</option><option value="gal">Galaxies</option><option value="neb">Nebulae</option><option value="clu">Clusters</option></select></label>
+    <label>Mount<select id="mA"><option value="all">Any mount</option><option value="alt">Alt/Az OK</option><option value="eq">Needs EQ</option></select></label>
   </div>
   <div id="wxA"></div>
   <p id="countA"></p>
@@ -359,7 +360,9 @@ const ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const dateAt=(ds,h,m)=>{const[y,mo,d]=ds.split('-').map(Number);return new Date(y,mo-1,d,h,m||0)};
 const addDays=(ds,n)=>{const d=dateAt(ds,12);d.setDate(d.getDate()+n);return ymd(d)};
 const tonightDs=()=>{const d=new Date();if(d.getHours()<12)d.setDate(d.getDate()-1);return ymd(d)};
-const fmtT=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const fmtT=t=>{const d=new Date(t),h=d.getHours();return `${h%12||12}:${p2(d.getMinutes())} ${h<12?'AM':'PM'}`};
+const fmtH=t=>{const h=new Date(t).getHours();return `${h%12||12}${h<12?'a':'p'}`};
+const fmtR=(a,b)=>{const x=fmtT(a),y=fmtT(b);return x.slice(-2)===y.slice(-2)?`${x.slice(0,-3)}–${y}`:`${x}–${y}`};
 const fmtD=ds=>dateAt(ds,12).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
 const fmtDur=m=>`${Math.floor(m/60)}h${p2(Math.round(m%60))}`;
 const CMP=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
@@ -425,7 +428,7 @@ function mountAdv(o,ev,r){const it=integ(o),need=it[0]*60;
   let b=[-1,0],st=-1;for(let k=0;k<=seg.length;k++){if(k<seg.length&&seg[k].alt<ZEN){if(st<0)st=k}else if(st>=0){if(k-st>b[1])b=[st,k-st];st=-1}}
   const low=b[0]<0?0:(b[1]-1)*STEP;
   if(low>=need){const t0=fmtT(seg[b[0]].s.t),t1=fmtT(seg[b[0]+b[1]-1].s.t),whole=b[0]===0&&b[0]+b[1]===seg.length;
-    const when=b[0]===0?`until ${t1}`:b[0]+b[1]===seg.length?`from ${t0}`:`${t0}–${t1}`;
+    const when=b[0]===0?`until ${t1}`:b[0]+b[1]===seg.length?`after ${t0}`:`${t0}–${t1}`;
     return{t:`Alt/Az ${when}`,s:`Alt/Az ${when.replace('until','till')}`,c:base.c,why:`climbs to ${Math.round(pk)}° during this window, near the zenith where Alt/Az struggles, but it stays below ${ZEN}° ${when}, which is long enough for the ${it[1]} it needs. Shoot it in Alt/Az then, or use EQ mode to shoot through the whole window`}}
   return{t:'EQ mode',s:'EQ',c:'bad',why:`passes ${Math.round(pk)}° up, near the zenith, where Alt/Az tracking and field rotation struggle, and it doesn't stay low enough for long in this window`}}
 const FOV=[134,239];// S30 Pro telephoto, arcmin (portrait frame)
@@ -488,7 +491,7 @@ function drawDome(){const svg=$('#dome'),W=svg.clientWidth;if(!W)return;const cx
     const flush=()=>{if(pts.length>1){const col=cur==='g'?'var(--ha)':cur==='v'?'var(--o3)':'var(--off)';h+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${cur==='x'?1.6:small?3:4}" stroke-linecap="round" ${cur==='x'?'stroke-dasharray="4 5"':''}/>`}};
     ev.forEach(e=>{const st=e.alt<=0?null:e.good?'g':e.vis?'v':'x';const p=P(e.alt,e.az).join(',');
       if(st!==cur){if(st&&cur)pts.push(p);flush();pts=[];cur=st}if(st)pts.push(p)});flush();
-    ev.forEach((e,i)=>{if(i%(small?12:6)===0&&e.alt>0&&e.s.sa<=-6){const[x,y]=P(e.alt,e.az);h+=`<circle cx="${x}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${+x+5}" y="${+y-4}">${fmtT(e.s.t).slice(0,2)}</text>`}});
+    ev.forEach((e,i)=>{if(i%(small?12:6)===0&&e.alt>0&&e.s.sa<=-6){const[x,y]=P(e.alt,e.az);h+=`<circle cx="${x}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${+x+5}" y="${+y-4}">${fmtH(e.s.t)}</text>`}});
     const e=ev[sel.i],s=e.s;
     if(s.ma>0){const[x,y]=P(s.ma,s.maz);h+=`<circle cx="${x}" cy="${y}" r="${small?6:8}" fill="var(--moon)" opacity="${(0.25+0.75*s.il).toFixed(2)}"/>`+(small?'':`<text x="${+x+11}" y="${+y+4}">Moon ${Math.round(s.il*100)}%</text>`)}
     if(e.alt>0){const[x,y]=P(e.alt,e.az);h+=`<circle cx="${x}" cy="${y}" r="${small?5:7}" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
@@ -507,25 +510,25 @@ function renderSummary(){const ds=tonightDs(),d=darkSpan(ds),N=night(ds),mid=N[7
   if(d){const inDark=N.filter(s=>s.t>=d[0]&&s.t<=d[1]);const u=inDark.filter(s=>s.ma>0);
     mt+=!u.length?' down':u.length===inDark.length?' up all night':inDark[0].ma>0?` sets ${fmtT(u[u.length-1].t)}`:` rises ${fmtT(u[0].t)}`}
   const c=d?cloud(d[0],d[1]):null;
-  $('#summary').innerHTML=`Tonight: ${d?`dark <b>${fmtT(d[0])}–${fmtT(d[1])}</b>`:'no full dark'} · ${mt}${c!=null?` · <b>${Math.round(c)}% cloud</b>`:wxState==='off'?' · no weather here':''}`}
+  $('#summary').innerHTML=`Tonight: ${d?`dark <b>${fmtR(d[0],d[1])}</b>`:'no full dark'} · ${mt}${c!=null?` · <b>${Math.round(c)}% cloud</b>`:wxState==='off'?' · no weather here':''}`}
 
 // ---- plan by date ----
 const toT=(ds,v)=>{const[h,m]=v.split(':').map(Number);const d=dateAt(ds,h,m);if(h<12)d.setDate(d.getDate()+1);return d.getTime()};
 const hm=t=>{const d=new Date(t);return `${p2(d.getHours())}:${p2(Math.round(d.getMinutes()/5)*5%60)}`};
 function setWinDefaults(){const ds=$('#dA').value,d=darkSpan(ds)||(()=>{const N=night(ds);const i=N.findIndex(s=>s.sa<-12);return i<0?[N[60].t,N[84].t]:[N[i].t,N[NS-1-i].t]})();$('#fromA').value=hm(d[0]);$('#toA').value=hm(d[1])}
-function renderA(){const ds=$('#dA').value;if(!ds)return;const win=[toT(ds,$('#fromA').value||'20:00'),toT(ds,$('#toA').value||'02:00')];const min=+$('#minA').value,f=$('#fA').value;
-  const rows=[];for(const o of CAT){if(f!=='all'&&!FIL[f].includes(o.type))continue;const ev=evalObj(o,ds,win),v=run(ev,'vis'),vm=mins(v);if(vm<min)continue;const g=run(ev,'good'),gm=mins(g);rows.push({o,ev,v,vm,g,gm,score:gm*2+vm})}
+function renderA(){const ds=$('#dA').value;if(!ds)return;const win=[toT(ds,$('#fromA').value||'20:00'),toT(ds,$('#toA').value||'02:00')];const min=+$('#minA').value,f=$('#fA').value,mf=$('#mA').value;
+  const rows=[];for(const o of CAT){if(f!=='all'&&!FIL[f].includes(o.type))continue;const ev=evalObj(o,ds,win),v=run(ev,'vis'),vm=mins(v);if(vm<min)continue;const g=run(ev,'good'),gm=mins(g);if(mf!=='all'){const eq=mountAdv(o,ev,gm>=min?g:v).s==='EQ';if((mf==='eq')!==eq)continue}rows.push({o,ev,v,vm,g,gm,score:gm*2+vm})}
   rows.sort((a,b)=>b.score-a.score);
-  let wx='';if(WX){for(let t=Math.ceil(win[0]/36e5)*36e5;t<=win[1];t+=36e5){const c=cloud(t,t);if(c==null)continue;wx+=`<div class="wx"><div style="background:rgba(207,227,238,${(c/100*0.85+0.05).toFixed(2)})" title="${Math.round(c)}% cloud"></div>${fmtT(t).slice(0,2)}</div>`}
+  let wx='';if(WX){for(let t=Math.ceil(win[0]/36e5)*36e5;t<=win[1];t+=36e5){const c=cloud(t,t);if(c==null)continue;wx+=`<div class="wx"><div style="background:rgba(207,227,238,${(c/100*0.85+0.05).toFixed(2)})" title="${Math.round(c)}% cloud"></div>${fmtH(t)}</div>`}
     if(wx)wx=`<div class="wx" style="flex:0 0 auto;text-align:left;padding-right:4px;align-self:start;line-height:18px">Cloud</div>`+wx}
   $('#wxA').innerHTML=wx;
   const c=cloud(win[0],win[1]);
   $('#countA').innerHTML=`<b style="color:var(--ink)">${rows.length}</b> clear your horizon for ${fmtDur(min)}+ between ${fmtT(win[0])} and ${fmtT(win[1])}${c!=null?` · ${Math.round(c)}% cloud`:WX?' · beyond forecast':''}`;
   $('#listA').innerHTML=rows.slice(0,40).map((r,k)=>{const[t0,t1]=winOf(r.ev,r.v);const gw=Math.round(r.gm/r.vm*100);
-    return `<li><button class="item" data-k="${k}"><span class="nm">${esc(label(r.o))}</span><span class="win">${fmtT(t0)}–${fmtT(t1)}</span>
+    return `<li><button class="item" data-k="${k}"><span class="nm">${esc(label(r.o))}</span><span class="win">${fmtR(t0,t1)}</span>
     <span class="sub">${TYPES[r.o.type]} · ${fmtDur(r.vm)} · ${r.gm>=r.vm?'moon-friendly':r.gm>=min?`moon-friendly ${fmtDur(r.gm)}`:'moonlit'}${chips(r.o,r.ev,r.gm>=min?r.g:r.v)}</span></button></li>`}).join('')||`<li class="note">Nothing clears long enough in that window. Try a shorter minimum or a wider time range.</li>`;
   $('#listA').onclick=e=>{const b=e.target.closest('.item');if(b)goTarget(rows[+b.dataset.k].o,ds)}}
-['#fromA','#toA','#minA','#fA'].forEach(s=>$(s).addEventListener('change',renderA));
+['#fromA','#toA','#minA','#fA','#mA'].forEach(s=>$(s).addEventListener('change',renderA));
 $('#dA').addEventListener('change',()=>{setWinDefaults();renderA()});
 
 // ---- plan by target ----
@@ -545,10 +548,10 @@ function goTarget(o,ds){$('#tgtMsg').innerHTML='';pendingDs=ds||null;renderB(o);
 function setPanel(p){curPanel=p;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('[data-panel]').forEach(d=>d.hidden=d.dataset.panel!==p);if(p==='year')requestAnimationFrame(drawYear)}
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPanel(b.dataset.p)});
 function renderFacts(o,r,ds,ev,rr){const min=+$('#minA').value;let w='';
-  if(r&&rr&&rr[0]>=0){const[t0,t1]=winOf(ev,rr);w=`<div class="when">${whenTxt(ds)}</div><div class="k">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(mins(rr))}${r.gm>=min?'':' · moonlit'}<br>${pathText(ev,rr)}</div>`}
+  if(r&&rr&&rr[0]>=0){const[t0,t1]=winOf(ev,rr);w=`<div class="when">${whenTxt(ds)}</div><div class="k">${fmtR(t0,t1)} · ${fmtDur(mins(rr))}${r.gm>=min?'':' · moonlit'}<br>${pathText(ev,rr)}</div>`}
   $('#tgtFacts').innerHTML=`<h3>${esc(o.name)}</h3><div class="k">${esc(o.id!==o.name?o.id+' · ':'')}${TYPES[o.type]}${sizeTxt(o)?' · '+sizeTxt(o):''}</div>${w}${chips(o,ev,rr)}${frameFig(o)}`}
 function pickNight(o,r){curNight=r;const min=+$('#minA').value,rr=r.gm>=min?r.g:r.v;sel={o,ds:r.ds,i:midOf(rr)};renderFacts(o,r,r.ds,r.ev,rr);
-  $('#howB').innerHTML=`<p class="muted sm" style="margin:0 0 4px">For ${(w=>w==='Tonight'||w==='Tomorrow'?w.toLowerCase():w)(whenTxt(r.ds))}${rr[0]>=0?`, ${fmtT(winOf(r.ev,rr)[0])}–${fmtT(winOf(r.ev,rr)[1])}`:''}</p>${chips(o,r.ev,rr,true)}<ul class="tips">${tipsFor(o,r.ev,rr).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;drawDome();drawYear();
+  $('#howB').innerHTML=`<p class="muted sm" style="margin:0 0 4px">For ${(w=>w==='Tonight'||w==='Tomorrow'?w.toLowerCase():w)(whenTxt(r.ds))}${rr[0]>=0?`, ${fmtR(winOf(r.ev,rr)[0],winOf(r.ev,rr)[1])}`:''}</p>${chips(o,r.ev,rr,true)}<ul class="tips">${tipsFor(o,r.ev,rr).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;drawDome();drawYear();
   document.querySelectorAll('#listB .item').forEach(x=>x.classList.toggle('sel',x.dataset.ds===r.ds))}
 function renderB(o){curB=o;curNight=null;$('#objTitle').textContent=o.name;const min=+$('#minA').value;const M=$('#objMsg');
   const maxAlt=90-Math.abs(S.lat-o.decDeg);
@@ -565,7 +568,7 @@ function renderB(o){curB=o;curNight=null;$('#objTitle').textContent=o.name;const
   let rows=soon.slice(0,14),title='';
   if(!rows.length){const nxt=RES.find(r=>r.gm>=min);rows=RES.slice(0,75).filter(r=>r.vm>=min).sort((a,b)=>b.gm-a.gm).slice(0,8).sort((a,b)=>a.ds<b.ds?-1:1);title=nxt?`Next moon-friendly night: ${fmtD(nxt.ds)}. Meanwhile, moonlit options:`:'Only moonlit options in the next 75 days:'}
   $('#listB').innerHTML=(title?`<li class="muted sm">${title}</li>`:'')+(rows.map(r=>{const rr=r.gm>=min?r.g:r.v,[t0,t1]=winOf(r.ev,rr);const c=cloud(t0,t1);
-    return `<li><button class="item" data-ds="${r.ds}"><span class="nm">${whenTxt(r.ds)}</span><span class="win">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(mins(rr))}</span><span class="sub">${moonText(r.ev,rr)}${c!=null?` · ${Math.round(c)}% cloud`:''}</span></button></li>`}).join('')||'<li class="note">No nights long enough in the next 75 days. Check the Year tab for its season.</li>');
+    return `<li><button class="item" data-ds="${r.ds}"><span class="nm">${whenTxt(r.ds)}</span><span class="win">${fmtR(t0,t1)} · ${fmtDur(mins(rr))}</span><span class="sub">${moonText(r.ev,rr)}${c!=null?` · ${Math.round(c)}% cloud`:''}</span></button></li>`}).join('')||'<li class="note">No nights long enough in the next 75 days. Check the Year tab for its season.</li>');
   $('#listB').onclick=e=>{const b=e.target.closest('.item');if(!b)return;pickNight(o,RES.find(x=>x.ds===b.dataset.ds))};
   setPanel(curPanel);pickNight(o,f0)}
 function drawYear(){const svg=$('#year'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!RES.length)return;const min=+$('#minA').value;
