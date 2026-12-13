@@ -111,6 +111,9 @@ main{min-height:0;position:relative}
 details{margin-top:14px}summary{cursor:pointer;color:var(--dim);min-height:36px;padding-top:6px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px}
 .row label,.form label{display:grid;gap:3px;font-size:13px;color:var(--dim)}
+.frameBox{display:flex;align-items:center;gap:9px;margin-top:8px}
+.frameSvg{flex:none;width:44px;height:74px;display:block}
+.frameTxt{display:grid;font-size:13px;line-height:1.25;color:var(--dim)}.frameTxt b{font:600 18px/1.1 "Barlow Condensed",Barlow,sans-serif;color:var(--ink)}
 </style>
 <section class="view" id="tab-target" hidden>
   <form id="formB" class="searchRow"><input id="qB" type="search" list="names" placeholder="Target: Heart Nebula, M31…" autocomplete="off" enterkeyhint="search" aria-label="Target"><button type="submit" style="background:var(--ha);border:0;color:#fff;font-weight:600">Plan</button></form>
@@ -440,6 +443,13 @@ function frameAdv(o){const z=o.size||0;if(!z)return null;
   if(z<=FOV[0]*0.85)return z<6?{t:'Small in frame',s:'Small',c:'',why:`it is only ${z}′ across, so crop in afterwards`}:{t:'Fits one frame',s:'1 frame',c:'ok',why:'it fits comfortably in the S30 Pro\'s roughly 2.2° × 4° view'};
   if(z<=FOV[1]*0.9)return{t:'Fits lengthwise',s:'Lengthwise',c:'',why:'it fills the long side of the roughly 2.2° × 4° view, so it fits if the target lines up that way, otherwise use a 2-panel mosaic'};
   return{t:'Mosaic',s:'Mosaic',c:'bad',why:`at ${(z/60).toFixed(1)}° it is bigger than the roughly 2.2° × 4° view, so use mosaic mode`}}
+const PX=[2160,3840];// S30 Pro telephoto sensor in pixels (portrait), matching FOV
+function frameFig(o){const z=o.size||0;if(!z)return '';const W=FOV[0],H=FOV[1],r=Math.max(5,z/2),px=Math.round(z/H*PX[1]),ns='vector-effect="non-scaling-stroke"';
+  return `<div class="frameBox"><svg class="frameSvg" viewBox="-77 -129.5 154 259" role="img" aria-label="${esc(o.name)} drawn to scale in the telescope's frame: about ${px} pixels across in a ${PX[0]} by ${PX[1]} pixel frame">
+    <rect x="${-W/2}" y="${-H/2}" width="${W}" height="${H}" rx="3" fill="#0b2232"/>
+    <circle cx="0" cy="0" r="${r}" fill="rgba(221,84,113,.35)" stroke="var(--ha)" stroke-width="1.5" ${ns}/>
+    <rect x="${-W/2}" y="${-H/2}" width="${W}" height="${H}" rx="3" fill="none" stroke="var(--moon)" stroke-width="1.5" ${ns}/></svg>
+    <div class="frameTxt"><b>≈${px.toLocaleString()} px</b><span>across</span><span>frame ${PX[0]}×${PX[1]}</span></div></div>`}
 function chips(o,ev,r,long){const a=[moonNeed(o),filterAdv(o),mountAdv(o,ev,r),frameAdv(o)].filter(Boolean);return `<span class="chips">${a.map(x=>`<span class="chip ${x.c}">${long?x.t:x.s}</span>`).join('')}</span>`}
 const TIPS={G:'Galaxies give off light across all colours, so leave the LP filter off and shoot on moonless nights. Start when it is highest, where the air is thinnest.',
   EN:'Use the LP / dual-band filter: it passes the nebula\'s hydrogen-alpha and oxygen light and blocks streetlights and moonlight. That makes even moonlit nights usable if the moon is well away from the target.',
@@ -535,7 +545,7 @@ function renderA(){const ds=$('#dA').value;if(!ds)return;const win=[toT(ds,$('#f
     <span class="sub">${TYPES[r.o.type]} · ${fmtDur(r.vm)} · ${r.gm>=r.vm?'moon-friendly':r.gm>=min?`moon-friendly ${fmtDur(r.gm)}`:'moonlit'}${chips(r.o,r.ev,r.v)}</span></button></li>`}).join('')||`<li class="note">Nothing clears long enough in that window. Try a shorter minimum or a wider time range.</li>`;
   $('#listA').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const r=rows[+b.dataset.k];const[t0,t1]=winOf(r.ev,r.v);
     const mood=r.gm>=r.vm?'Moon-friendly for the whole window.':r.gm>=min?`Moon-friendly for ${fmtDur(r.gm)} of it.`:'Moonlight will wash it out'+(SENS[r.o.type]==='md'&&!+S.nb?'; the LP filter would help.':'.');
-    openSheet(r.o,ds,r.ev,r.v,`<div class="note"><b>${fmtD(ds)} · ${fmtT(t0)}–${fmtT(t1)} (${fmtDur(r.vm)})</b><br>${TYPES[r.o.type]}${sizeTxt(r.o)?' · '+sizeTxt(r.o)+' across':''} · ${pathText(r.ev,r.v)}<br>${moonText(r.ev,r.v)}. ${mood}${chips(r.o,r.ev,r.v,true)}</div>`)}}
+    openSheet(r.o,ds,r.ev,r.v,`<div class="note"><b>${fmtD(ds)} · ${fmtT(t0)}–${fmtT(t1)} (${fmtDur(r.vm)})</b><br>${TYPES[r.o.type]}${sizeTxt(r.o)?' · '+sizeTxt(r.o)+' across':''} · ${pathText(r.ev,r.v)}<br>${moonText(r.ev,r.v)}. ${mood}${chips(r.o,r.ev,r.v,true)}</div>${frameFig(r.o)}`)}}
 ['#fromA','#toA','#minA','#fA'].forEach(s=>$(s).addEventListener('change',renderA));
 $('#dA').addEventListener('change',()=>{setWinDefaults();renderA()});
 
@@ -555,7 +565,7 @@ function setPanel(p){curPanel=p;document.querySelectorAll('.seg button').forEach
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPanel(b.dataset.p)});
 function renderFacts(o,r,ds,ev,rr){const min=+$('#minA').value;let w='';
   if(r&&rr&&rr[0]>=0){const[t0,t1]=winOf(ev,rr);w=`<div class="when">${whenTxt(ds)}</div><div class="k">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(mins(rr))}${r.gm>=min?'':' · moonlit'}<br>${pathText(ev,rr)}</div>`}
-  $('#tgtFacts').innerHTML=`<h3>${esc(o.name)}</h3><div class="k">${esc(o.id!==o.name?o.id+' · ':'')}${TYPES[o.type]}${sizeTxt(o)?' · '+sizeTxt(o):''}</div>${w}${chips(o,ev,rr)}`}
+  $('#tgtFacts').innerHTML=`<h3>${esc(o.name)}</h3><div class="k">${esc(o.id!==o.name?o.id+' · ':'')}${TYPES[o.type]}${sizeTxt(o)?' · '+sizeTxt(o):''}</div>${w}${chips(o,ev,rr)}${frameFig(o)}`}
 function pickNight(o,r){curNight=r;const min=+$('#minA').value,rr=r.gm>=min?r.g:r.v;sel={o,ds:r.ds,i:midOf(rr)};renderFacts(o,r,r.ds,r.ev,rr);drawDome();drawYear();
   document.querySelectorAll('#listB .item').forEach(x=>x.classList.toggle('sel',x.dataset.ds===r.ds))}
 function renderB(o){curB=o;const min=+$('#minA').value;const M=$('#tgtMsg');
