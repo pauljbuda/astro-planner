@@ -416,11 +416,18 @@ function moonNeed(o){const k=SENS[o.type]||'md';
   if(k==='lo')return{t:'Full moon OK',s:'Any moon',c:'ok'};if(k==='hi')return{t:'Wait for new moon',s:'New moon',c:'bad'};
   return +S.nb?{t:'Full moon OK with LP filter',s:'Any moon + LP',c:'ok'}:{t:'Avoid bright moon',s:'Dim moon',c:''}}
 const filterAdv=o=>isEm(o)?{t:'LP filter: yes',s:'LP on',c:'ok'}:{t:'LP filter: no',s:'LP off',c:''};
-function mountAdv(o,ev,r){let pk=0;if(ev&&r&&r[0]>=0)ev.slice(r[0],r[0]+r[1]).forEach(e=>{if(e.alt>pk)pk=e.alt});
-  if(pk>=75)return{t:'EQ mode',s:'EQ',c:'bad',why:`passes ${Math.round(pk)}° up, near the zenith, where Alt/Az tracking and field rotation struggle`};
-  if(integ(o)[0]>=3)return{t:'EQ mode',s:'EQ',c:'bad',why:'is faint and needs hours of integration, so field rotation adds up'};
-  if(integ(o)[0]>=2)return{t:'Alt/Az OK, EQ better',s:'Alt/Az · EQ+',c:'',why:'works in Alt/Az with short subs, though EQ helps for long sessions'};
-  return{t:'Alt/Az OK',s:'Alt/Az',c:'ok',why:'is bright enough for short subs, so field rotation is not a problem'}}
+const ZEN=75;// above this, Alt/Az tracking and field rotation struggle
+function mountAdv(o,ev,r){const it=integ(o),need=it[0]*60;
+  if(it[0]>=3)return{t:'EQ mode',s:'EQ',c:'bad',why:'is faint and needs hours of integration, so field rotation adds up'};
+  const base=it[0]>=2?{t:'Alt/Az OK, EQ better',s:'Alt/Az · EQ+',c:'',why:'works in Alt/Az with short subs, though EQ helps for long sessions'}:{t:'Alt/Az OK',s:'Alt/Az',c:'ok',why:'is bright enough for short subs, so field rotation is not a problem'};
+  if(!ev||!r||r[0]<0)return base;
+  const seg=ev.slice(r[0],r[0]+r[1]);let pk=0;seg.forEach(e=>{if(e.alt>pk)pk=e.alt});if(pk<ZEN)return base;
+  let b=[-1,0],st=-1;for(let k=0;k<=seg.length;k++){if(k<seg.length&&seg[k].alt<ZEN){if(st<0)st=k}else if(st>=0){if(k-st>b[1])b=[st,k-st];st=-1}}
+  const low=b[0]<0?0:(b[1]-1)*STEP;
+  if(low>=need){const t0=fmtT(seg[b[0]].s.t),t1=fmtT(seg[b[0]+b[1]-1].s.t),whole=b[0]===0&&b[0]+b[1]===seg.length;
+    const when=b[0]===0?`until ${t1}`:b[0]+b[1]===seg.length?`from ${t0}`:`${t0}–${t1}`;
+    return{t:`Alt/Az ${when}`,s:`Alt/Az ${when.replace('until','till')}`,c:base.c,why:`climbs to ${Math.round(pk)}° during this window, near the zenith where Alt/Az struggles, but it stays below ${ZEN}° ${when}, which is long enough for the ${it[1]} it needs. Shoot it in Alt/Az then, or use EQ mode to shoot through the whole window`}}
+  return{t:'EQ mode',s:'EQ',c:'bad',why:`passes ${Math.round(pk)}° up, near the zenith, where Alt/Az tracking and field rotation struggle, and it doesn't stay low enough for long in this window`}}
 const FOV=[134,239];// S30 Pro telephoto, arcmin (portrait frame)
 function frameAdv(o){const z=o.size||0;if(!z)return null;
   if(z<=FOV[0]*0.85)return z<6?{t:'Small in frame',s:'Small',c:'',why:`it is only ${z}′ across, so crop in afterwards`}:{t:'Fits one frame',s:'1 frame',c:'ok',why:'it fits comfortably in the S30 Pro\'s roughly 2.2° × 4° view'};
@@ -516,7 +523,7 @@ function renderA(){const ds=$('#dA').value;if(!ds)return;const win=[toT(ds,$('#f
   $('#countA').innerHTML=`<b style="color:var(--ink)">${rows.length}</b> clear your horizon for ${fmtDur(min)}+ between ${fmtT(win[0])} and ${fmtT(win[1])}${c!=null?` · ${Math.round(c)}% cloud`:WX?' · beyond forecast':''}`;
   $('#listA').innerHTML=rows.slice(0,40).map((r,k)=>{const[t0,t1]=winOf(r.ev,r.v);const gw=Math.round(r.gm/r.vm*100);
     return `<li><button class="item" data-k="${k}"><span class="nm">${esc(label(r.o))}</span><span class="win">${fmtT(t0)}–${fmtT(t1)}</span>
-    <span class="sub">${TYPES[r.o.type]} · ${fmtDur(r.vm)} · ${r.gm>=r.vm?'moon-friendly':r.gm>=min?`moon-friendly ${fmtDur(r.gm)}`:'moonlit'}${chips(r.o,r.ev,r.v)}</span></button></li>`}).join('')||`<li class="note">Nothing clears long enough in that window. Try a shorter minimum or a wider time range.</li>`;
+    <span class="sub">${TYPES[r.o.type]} · ${fmtDur(r.vm)} · ${r.gm>=r.vm?'moon-friendly':r.gm>=min?`moon-friendly ${fmtDur(r.gm)}`:'moonlit'}${chips(r.o,r.ev,r.gm>=min?r.g:r.v)}</span></button></li>`}).join('')||`<li class="note">Nothing clears long enough in that window. Try a shorter minimum or a wider time range.</li>`;
   $('#listA').onclick=e=>{const b=e.target.closest('.item');if(b)goTarget(rows[+b.dataset.k].o,ds)}}
 ['#fromA','#toA','#minA','#fA'].forEach(s=>$(s).addEventListener('change',renderA));
 $('#dA').addEventListener('change',()=>{setWinDefaults();renderA()});
@@ -540,7 +547,8 @@ document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.clo
 function renderFacts(o,r,ds,ev,rr){const min=+$('#minA').value;let w='';
   if(r&&rr&&rr[0]>=0){const[t0,t1]=winOf(ev,rr);w=`<div class="when">${whenTxt(ds)}</div><div class="k">${fmtT(t0)}–${fmtT(t1)} · ${fmtDur(mins(rr))}${r.gm>=min?'':' · moonlit'}<br>${pathText(ev,rr)}</div>`}
   $('#tgtFacts').innerHTML=`<h3>${esc(o.name)}</h3><div class="k">${esc(o.id!==o.name?o.id+' · ':'')}${TYPES[o.type]}${sizeTxt(o)?' · '+sizeTxt(o):''}</div>${w}${chips(o,ev,rr)}${frameFig(o)}`}
-function pickNight(o,r){curNight=r;const min=+$('#minA').value,rr=r.gm>=min?r.g:r.v;sel={o,ds:r.ds,i:midOf(rr)};renderFacts(o,r,r.ds,r.ev,rr);drawDome();drawYear();
+function pickNight(o,r){curNight=r;const min=+$('#minA').value,rr=r.gm>=min?r.g:r.v;sel={o,ds:r.ds,i:midOf(rr)};renderFacts(o,r,r.ds,r.ev,rr);
+  $('#howB').innerHTML=`<p class="muted sm" style="margin:0 0 4px">For ${(w=>w==='Tonight'||w==='Tomorrow'?w.toLowerCase():w)(whenTxt(r.ds))}${rr[0]>=0?`, ${fmtT(winOf(r.ev,rr)[0])}–${fmtT(winOf(r.ev,rr)[1])}`:''}</p>${chips(o,r.ev,rr,true)}<ul class="tips">${tipsFor(o,r.ev,rr).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;drawDome();drawYear();
   document.querySelectorAll('#listB .item').forEach(x=>x.classList.toggle('sel',x.dataset.ds===r.ds))}
 function renderB(o){curB=o;curNight=null;$('#objTitle').textContent=o.name;const min=+$('#minA').value;const M=$('#objMsg');
   const maxAlt=90-Math.abs(S.lat-o.decDeg);
@@ -554,7 +562,6 @@ function renderB(o){curB=o;curNight=null;$('#objTitle').textContent=o.name;const
   const soon=RES.slice(0,75).filter(r=>r.gm>=min);
   $('#seasonB').textContent=good.length?`Clears your horizon in darkness for ${fmtDur(min)}+ in ${good.join(', ')}. ${soon.length} moon-friendly night${soon.length===1?'':'s'} in the next 75 days.`:`It only clears briefly; the longest dark window this year is ${fmtDur(Math.max(...RES.map(r=>r.vm)))}.`;
   const f0=soon[0]||RES.find(r=>r.vm>=min)||RES[0],r0=f0.gm>=min?f0.g:f0.v;
-  $('#howB').innerHTML=`${chips(o,f0.ev,r0,true)}<ul class="tips">${tipsFor(o,f0.ev,r0).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   let rows=soon.slice(0,14),title='';
   if(!rows.length){const nxt=RES.find(r=>r.gm>=min);rows=RES.slice(0,75).filter(r=>r.vm>=min).sort((a,b)=>b.gm-a.gm).slice(0,8).sort((a,b)=>a.ds<b.ds?-1:1);title=nxt?`Next moon-friendly night: ${fmtD(nxt.ds)}. Meanwhile, moonlit options:`:'Only moonlit options in the next 75 days:'}
   $('#listB').innerHTML=(title?`<li class="muted sm">${title}</li>`:'')+(rows.map(r=>{const rr=r.gm>=min?r.g:r.v,[t0,t1]=winOf(r.ev,rr);const c=cloud(t0,t1);
